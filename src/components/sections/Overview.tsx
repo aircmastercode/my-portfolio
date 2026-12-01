@@ -29,9 +29,9 @@ export default function Overview() {
                 Currently
               </span>
               <p className="font-display mt-5 text-2xl font-light leading-snug sm:text-3xl">
-                Software Engineering Intern at{" "}
-                <span className="font-italic-accent text-gradient">Software Tree</span>, building a
-                24/7 inventory-monitoring agent — remote from India to the USA.
+                {profile.current.role} at{" "}
+                <span className="font-italic-accent text-gradient">{profile.current.company}</span>,{" "}
+                {profile.current.detail}
               </p>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">

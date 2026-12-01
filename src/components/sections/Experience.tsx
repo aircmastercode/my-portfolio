@@ -8,7 +8,7 @@ export default function Experience() {
       <SectionHeading
         index="03"
         title="Where I've shipped"
-        subtitle="Two internships building real, tested software — in the USA and for Indian Railways."
+        subtitle="Three internships, each ending in working software — enterprise AI at Showpad, a US data-integration company, and the IT arm of Indian Railways."
       />
 
       <div className="relative border-l border-line pl-6 sm:pl-10">

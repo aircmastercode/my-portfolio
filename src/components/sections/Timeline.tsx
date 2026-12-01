@@ -18,7 +18,7 @@ export default function Timeline() {
       <SectionHeading
         index="04"
         title="My timeline"
-        subtitle="The arc so far — from BITS & IIT Madras to shipping production systems and publishing in public."
+        subtitle="The arc so far — from first year at BITS Pilani to a platform service in production, with the writing in public along the way."
       />
 
       <div className="relative">

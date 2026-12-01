@@ -76,6 +76,8 @@ export default function ActivityGrid({ data }: Props) {
 
   const weeks = useMemo(() => buildWeeks(data.days), [data.days]);
   const ticks = useMemo(() => monthTicks(data.days), [data.days]);
+  // A platform with no handle is switched off, so it has no legend entry.
+  const hasCodeforces = Boolean(data.handles.codeforces);
 
   const showTooltip = (day: ActivityDay, el: HTMLElement) => {
     if (!day.date) return;
@@ -100,9 +102,9 @@ export default function ActivityGrid({ data }: Props) {
       <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-muted">
         <LegendSwatch mask={1} label="GitHub" />
         <LegendSwatch mask={2} label="LeetCode" />
-        <LegendSwatch mask={4} label="Codeforces" />
+        {hasCodeforces && <LegendSwatch mask={4} label="Codeforces" />}
         <LegendSwatch mask={3} label="GitHub + LeetCode" />
-        <LegendSwatch mask={7} label="All three" />
+        {hasCodeforces && <LegendSwatch mask={7} label="All three" />}
         <span className="ml-auto font-mono text-[10px] tracking-widest uppercase">
           {data.totals.activeDays} active days · last 12 months
         </span>

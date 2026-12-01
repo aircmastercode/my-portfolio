@@ -95,7 +95,7 @@ export default function Hero() {
         >
           <span>
             <div className="flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-6">
-              {profile.stats.map((s) => (
+              {profile.stats.slice(0, 4).map((s) => (
                 <div key={s.label} className="min-w-[78px]">
                   <CountUp
                     value={s.value}

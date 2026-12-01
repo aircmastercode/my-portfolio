@@ -54,8 +54,8 @@ export default function Contact() {
             <span className="text-gradient">Let&apos;s talk.</span>
           </p>
           <p className="mt-5 max-w-xl text-muted">
-            I&apos;m {profile.availability.toLowerCase()}. Book a slot and my calendar handles the
-            rest — or ask my AI twin anything first.
+            I&apos;m {profile.availabilitySentence}. Book a slot and my calendar handles the rest —
+            or ask my AI twin anything first.
           </p>
 
           <div className="mt-9 flex flex-wrap gap-3">

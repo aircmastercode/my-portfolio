@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 // Animates a numeric value when scrolled into view. Preserves any prefix/suffix
-// (e.g. "1st", "40+", "58%") by extracting the number and re-wrapping it.
+// (e.g. "1st", "270+", "58.6%") by extracting the number and re-wrapping it.
+// A value with a decimal point keeps one decimal place while it counts.
 export default function CountUp({ value, className = "" }: { value: string; className?: string }) {
   const match = value.match(/^(\D*)(\d+(?:\.\d+)?)(\D*)$/);
   const hasNumber = match !== null;

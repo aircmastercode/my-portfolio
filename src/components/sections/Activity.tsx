@@ -13,7 +13,11 @@ export default function Activity() {
       <SectionHeading
         index="07"
         title="Coding activity"
-        subtitle="A year of building on GitHub, grinding LeetCode, and competing on Codeforces — one grid, color-coded by platform."
+        subtitle={
+          codeforces
+            ? "A year of public activity on GitHub, LeetCode and Codeforces — one grid, color-coded by platform. Internship work lives in private repositories, so it does not show here."
+            : "A year of public activity on GitHub and LeetCode — one grid, color-coded by platform. Internship work lives in private repositories, so it does not show here."
+        }
       />
 
       <Reveal>
@@ -29,11 +33,13 @@ export default function Activity() {
               handle={leetcode}
               href={`https://leetcode.com/u/${leetcode}`}
             />
-            <PlatformLink
-              label="Codeforces"
-              handle={codeforces}
-              href={`https://codeforces.com/profile/${codeforces}`}
-            />
+            {codeforces && (
+              <PlatformLink
+                label="Codeforces"
+                handle={codeforces}
+                href={`https://codeforces.com/profile/${codeforces}`}
+              />
+            )}
           </div>
           <ActivityGridClient />
         </div>

@@ -8,7 +8,7 @@ export default function Skills() {
     <section id="skills" className="py-28">
       <div className="mx-auto max-w-6xl px-6">
         <SectionHeading index="06" title="The toolkit" />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {profile.skills.map((group, i) => (
             <Reveal key={group.group} delay={i * 70}>
               <div className="hover-lift h-full rounded-3xl border border-line bg-bg-elev/40 p-6">

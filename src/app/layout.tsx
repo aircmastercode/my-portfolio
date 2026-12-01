@@ -70,10 +70,20 @@ const jsonLd = {
     "@type": "PostalAddress",
     addressLocality: profile.location,
   },
-  alumniOf: profile.education.map((e) => ({
-    "@type": "CollegeOrUniversity",
-    name: e.school,
-  })),
+  // Only a degree makes someone an alumnus. A certificate is listed as a credential.
+  alumniOf: profile.education
+    .filter((e) => e.kind === "degree")
+    .map((e) => ({
+      "@type": "CollegeOrUniversity",
+      name: e.school,
+    })),
+  hasCredential: profile.education
+    .filter((e) => e.kind === "certificate")
+    .map((e) => ({
+      "@type": "EducationalOccupationalCredential",
+      name: e.degree,
+      recognizedBy: { "@type": "CollegeOrUniversity", name: e.school },
+    })),
   sameAs: [profile.socials.linkedin, profile.socials.github, profile.socials.medium],
 };
 
@@ -88,7 +98,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          // Escaping "<" keeps profile text from ever closing the script tag.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
         {children}
       </body>

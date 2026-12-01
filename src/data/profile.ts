@@ -1,5 +1,196 @@
 // Single source of truth for the portfolio content AND the AI agent's knowledge.
 // Every visible section and the AI persona are derived from this file.
+//
+// Content rule: every number and claim below was counted in code or read from a
+// document before it went on the site. Change a fact here and the page, the
+// metadata and the AI twin all follow. Do not add a number that was not checked.
+
+export type ProjectLink = { label: string; href: string };
+
+export type Project = {
+  id: string;
+  title: string;
+  badge: string;
+  period: string;
+  summary: string;
+  stack: readonly string[];
+  bullets: readonly string[];
+  principle: string;
+  links: readonly ProjectLink[];
+};
+
+const MEDIUM = "https://medium.com/@tanushsinghal22082004";
+const BENCHMARK_ARTICLE = `${MEDIUM}/the-hidden-tax-of-ai-database-access-two-mcp-servers-two-models-20-benchmark-runs-a524169ac6a3`;
+const WATCHDOG_ARTICLE = `${MEDIUM}/building-an-ai-powered-inventory-watchdog-how-i-created-a-24-7-guardian-for-e-commerce-stock-601a87096a01`;
+
+// Selected work, newest and strongest first. `id` is what the AI twin uses to
+// open a project, so keep ids stable.
+const projects: readonly Project[] = [
+  // Internal work at Showpad: keep to wording cleared for public use. No internal
+  // system names, customers or colleagues. The status line is dated; refresh it.
+  {
+    id: "slack-agent",
+    title: "Field Seller Agent in Slack",
+    badge: "Showpad · Internship",
+    period: "Aug — Nov 2026",
+    summary:
+      "Bringing an AI sales agent into the channels where deals are discussed. Meeting summaries land in deal channels, buyer activity threads underneath, Slack conversations are filed back as meeting notes, and the team can ask an AI assistant about an account.",
+    stack: [
+      "TypeScript",
+      "Node.js",
+      "AWS Lambda",
+      "DynamoDB",
+      "EventBridge",
+      "SQS",
+      "Slack API",
+      "OAuth 2.0",
+      "Angular",
+    ],
+    bullets: [
+      "Built it end to end as the intern on the project: backend services, the web app's settings and dialogs, infrastructure changes, tests, documentation and demos. Senior engineers reviewed the code, product set the behaviour, and the multi-region routing was designed with the cloud operations team.",
+      "Seven capabilities across seven repositories: connecting Slack, linking accounts to channels, AI meeting summaries, threaded alerts for 13 kinds of buyer activity, filing a Slack thread as a meeting note, an @-mention assistant with streamed, source-cited answers, and saving files.",
+      "Three seconds: Slack expects an answer to every click within three seconds. The platform keeps one time budget, gives the owning service two seconds at most, and finishes anything slower afterwards while telling the person.",
+      "Exactly once: queues and Slack both deliver things twice. Leases and conditional writes make sure a summary is posted once and an alert reaches each thread once.",
+      "One app, two regions: each install records the workspace's home region in a table replicated across both regions, so a single Slack app can serve both. The edge router that forwards each request is designed and agreed, not yet live.",
+      "Three rounds of security review, 45+ findings closed: buyers are shown by company, nothing is posted into a channel shared with another company, and the assistant sees only the asker's own messages, labelled as quotes rather than instructions.",
+      "Status in mid-November 2026: the platform service has run in production in two AWS regions since late October, behind a feature flag, and account-to-channel linking is in production. The other features are approved or in review.",
+    ],
+    principle:
+      "Reliability is a product feature. Most of the hard work was deciding what happens when something arrives twice, late, or not at all.",
+    links: [],
+  },
+  {
+    id: "expect",
+    title: "EXPECT: Said ≠ Seen",
+    badge: "Open source · Hackathon build",
+    period: "Nov 2026",
+    summary:
+      "Say what you expect while you reproduce a bug in a web app. EXPECT lines up what you said with what the app actually did, then hands you the bug report and a failing test.",
+    stack: ["JavaScript", "Node.js", "Playwright", "Server-Sent Events", "Docker"],
+    bullets: [
+      "A recorder captures every action, page snapshots, each network request and console errors. A rule-based parser turns each spoken sentence into a check and judges it against the page once it has settled.",
+      "Exports a GitHub issue, a Playwright test in which every spoken sentence is an assertion, and a one-click re-run against a fixed build.",
+      "Covered by 99 unit tests and 19 Playwright browser tests, including a 200-sentence parser table. It catches all 7 bugs seeded in its bundled demo shop.",
+      "No runtime dependencies: the HTTP server, a reverse proxy that injects the recorder, and live updates over Server-Sent Events are written on Node.js core modules.",
+      "Verdicts come from deterministic rules. No model decides a verdict.",
+    ],
+    principle:
+      "Never dropped, never guessed at. When the page gives no evidence, the verdict is “not verified” — not a pass, not a fail.",
+    links: [{ label: "Code", href: "https://github.com/aircmastercode/except-said-seen" }],
+  },
+  {
+    id: "voice-ai",
+    title: "P2P Lending Voice AI Assistant",
+    badge: "1st of 50+ Teams",
+    period: "Jun 2025",
+    summary:
+      "Led a 4-member team to 1st place at LenDenClub's Matrix Protocol AI Hackathon: a serverless voice assistant that explains peer-to-peer lending and guides a lender's first sales conversation, answering from a knowledge base.",
+    stack: ["Python", "AWS Lambda", "API Gateway WebSocket", "Amazon Bedrock", "ElevenLabs", "RAG"],
+    bullets: [
+      "API Gateway WebSocket → Lambda → Claude 3 Haiku on Bedrock, grounding each answer in the top 3 chunks from a Bedrock Knowledge Base and streaming tokens as they are generated.",
+      "Tested a robotic voice against a natural one with 5 people at the venue, and all 5 preferred the natural one. Shipped ElevenLabs speech with a static answer service that keeps the demo working if AWS is unreachable, and a detector for Hinglish.",
+      "Exponential backoff with jitter on throttling. Delivered a working live demo in a 48-hour sprint and won 1st place out of 50+ teams.",
+    ],
+    principle: "The right unit is cost per convinced customer, not cost per minute.",
+    links: [
+      {
+        label: "Code",
+        href: "https://github.com/aircmastercode/Hackathon_Project-voicebot-core4-coders-submission",
+      },
+    ],
+  },
+  {
+    id: "fraud",
+    title: "AI Interview Integrity & Fraud Detection",
+    badge: "APOGEE 2026 · Solo build",
+    period: "Apr 2026",
+    summary:
+      "A voice interview platform with a layer that flags answers likely read from an AI assistant, for a recruiter to review. It never rejects a candidate on its own, and every flag carries a reason.",
+    stack: ["Python", "FastAPI", "Pydantic", "SQLite", "scikit-learn", "Streamlit"],
+    bullets: [
+      "FastAPI backend with 26 REST endpoints, 13 Pydantic models and a 5-table SQLite store with schema migration on start-up. Incoming webhooks are verified by HMAC signature before anything is stored.",
+      "Hybrid explainable scoring: linguistic signals (TF-IDF similarity, readability) and behavioural ones (latency, words per minute), fused 0.65 / 0.35 with thresholds calibrated by experience level.",
+      "Deterministic flags are merged into Claude's final report by construction, so the model cannot silently drop a triggered signal.",
+      "Built for a hackathon track and tested on synthetic sessions, not real candidates.",
+    ],
+    principle: "When a false positive costs a career, AI advises and humans decide.",
+    links: [{ label: "Code", href: "https://github.com/aircmastercode/Project-Interview" }],
+  },
+  {
+    id: "benchmark",
+    title: "The Hidden Tax of AI Database Access",
+    badge: "Benchmark study · Published",
+    period: "Apr 2026",
+    summary:
+      "Same database, same four tasks, two ways to wire an LLM agent into relational data. A 20-run benchmark of two MCP servers on GPT-5.4 and Claude 4.6, measuring tokens, cost and wall-clock time.",
+    stack: ["MCP", "PostgreSQL", "GPT-5.4", "Claude 4.6", "LLM evaluation"],
+    bullets: [
+      "Design: 4 tasks, 2 MCP servers and 2 models, each task in a fresh session plus all four in one session. 20 runs, with tokens and cost taken from the providers' own usage data.",
+      "Result: the object-model server used fewer tokens in 10 of 10 matched pairs, was cheaper in 9 of 10 and faster in 8 of 10.",
+      "Headline: 58.6% fewer total tokens for Claude on the four-task session (108,685 against 262,436). That is the top of the range, on multi-table workloads.",
+      "Run during the Software Tree internship. The object-model server, ORMCP, is the company's product. I measured it; I did not build it.",
+      "Limits, stated in the article: a single run per configuration, a small database, list pricing and two models. The prompts, schema and seed data are public so anyone can re-run it.",
+    ],
+    principle: "Limitations — read these before quoting the numbers.",
+    links: [
+      { label: "Article", href: BENCHMARK_ARTICLE },
+      { label: "Prompts & data", href: "https://github.com/aircmastercode/Benchmark-Article-Resources" },
+    ],
+  },
+  {
+    id: "codeward",
+    title: "CodeWard",
+    badge: "Open source · MIT",
+    period: "Jun 2026",
+    summary:
+      "A safety net for AI-generated code: a command-line tool, pre-commit hook and GitHub Action that checks new code for invented or risky packages, leaked secrets, AI-specific code smells and licence risk.",
+    stack: ["Python", "pytest", "GitHub Actions", "pre-commit", "SARIF"],
+    bullets: [
+      "Diff-aware: only newly added dependencies and lines are scored. Package checks look at existence, age, downloads and typosquat distance on PyPI and npm.",
+      "No runtime dependencies, standard library only. Reports as terminal text, JSON or SARIF 2.1.0.",
+      "41 pytest tests, with ruff and pytest running in GitHub Actions on Python 3.11, 3.12 and 3.13.",
+    ],
+    principle: "A supply-chain tool shouldn't itself be a supply-chain risk.",
+    links: [{ label: "Code", href: "https://github.com/aircmastercode/codeward" }],
+  },
+  {
+    id: "watchdog",
+    title: "Inventory Watchdog Agent",
+    badge: "Software Tree · Internship",
+    period: "Nov 2025",
+    summary:
+      "A 24/7 inventory monitor for an e-commerce database. It detects low-stock products, computes reorder quantities and emails HTML alerts, built on top of Software Tree's ORMCP server and Gilhari microservice.",
+    stack: ["Python", "Flask", "LangGraph", "PostgreSQL", "MCP", "JSON-RPC"],
+    bullets: [
+      "No spec was given, so the first job was defining the success metrics from scratch.",
+      "A Flask REST API and dashboard, a LangGraph ReAct agent with six tools for on-demand analysis, and email alerts over SMTP.",
+      "Kept the LLM out of the continuous monitoring loop. A model call every cycle is slow, costly and non-deterministic, so a background thread queries stock directly and reorder quantity is a formula. The agent is used where judgment adds value.",
+      "Wrote the MCP client from scratch (JSON-RPC 2.0 over HTTP with Server-Sent Events and session handling) and wrapped it as six typed tools with Pydantic-validated arguments.",
+      "Written up on Medium, with a YouTube walkthrough and a podcast episode. It ran against a local PostgreSQL database: a demonstration, not a customer deployment.",
+    ],
+    principle:
+      "Rules where you need vigilance, AI where you need judgment — decide by arithmetic, not aesthetics.",
+    links: [{ label: "Article", href: WATCHDOG_ARTICLE }],
+  },
+  {
+    id: "parcel",
+    title: "Railway Parcel Management System",
+    badge: "CRIS · Indian Railways",
+    period: "May — Jul 2025",
+    summary:
+      "A full-stack system that replaces paper forms and phone calls between stations for parcel booking and tracking, built as the internship deliverable at CRIS — and audited a year later for what would break at network scale.",
+    stack: ["Node.js", "Express", "Sequelize", "SQLite", "JWT", "React 18", "Docker Compose"],
+    bullets: [
+      "Built end to end: 42 REST endpoints across 6 modules, a 5-table schema, JWT role-based access for 3 roles, and Docker Compose deployment.",
+      "Passwordless email OTP login with failover across 3 providers, and public tracking by QR code that returns only non-sensitive fields. The sender station is taken from the JWT, not the request body, so it cannot be spoofed.",
+      "A working MVP, demonstrated with seed data for 7 stations. It is not a deployment across the railway network.",
+      "Design study, June 2026: modelled the load of the full 7,000+ station network on paper. Throughput turned out small, about 100 writes a second at peak. The real problem was the design's own messaging: copying every update to every station would write about 3 billion rows a day. Redesigned it as an append-only event log with targeted routing.",
+    ],
+    principle:
+      "Ask what breaks at 100× before shipping — and audit your own work like a stranger would.",
+    links: [],
+  },
+];
 
 export const profile = {
   name: "Tanush Singhal",
@@ -8,7 +199,10 @@ export const profile = {
   tagline: "Build products, then prove they worked — with real numbers.",
   triple: ["Builder", "Measurer", "Finisher"],
   location: "Ghaziabad, India",
-  availability: "Open to SDE / AI engineering internships · willing to relocate",
+  availability: "Open to SDE / AI roles · internships now, full-time from 2027 · willing to relocate",
+  // The same thing as a sentence fragment, for "I'm …" in the contact section.
+  availabilitySentence:
+    "open to SDE and AI engineering internships now and full-time roles from 2027, and willing to relocate",
   email: "its.tanush.hq@gmail.com",
   phone: "+91-9650350920",
   resumeUrl: "/resume.pdf",
@@ -16,211 +210,209 @@ export const profile = {
   socials: {
     linkedin: "https://www.linkedin.com/in/tanushsinghal/",
     github: "https://github.com/aircmastercode",
-    medium: "https://medium.com/@tanushsinghal22082004",
+    medium: MEDIUM,
   },
 
-  // Handles for the coding activity heatmap (edit if yours differ).
+  // Handles for the coding activity heatmap. Leave a handle empty to hide that
+  // platform: its link, its legend entry and its fetch all switch off.
   codingPlatforms: {
     github: "aircmastercode",
     leetcode: "aircmastercode",
-    codeforces: "aircmastercode42",
+    codeforces: "",
+  } as { github: string; leetcode: string; codeforces: string },
+
+  // The "Currently" card at the top of the page. Update when the role changes.
+  current: {
+    role: "AI Engineering Intern",
+    company: "Showpad",
+    detail:
+      "building the Slack integration for its AI sales agent — on-site in Pune, with a pre-placement offer for a full-time role.",
   },
 
   intro:
-    "Computer Science undergraduate and backend-leaning software engineer who delivers end-to-end. Two engineering internships (USA + Indian Railways) building scalable services on AWS and PostgreSQL, plus a 1st-place hackathon win out of 50+ teams. The focus: production-quality, tested code — then proof it worked with real numbers.",
+    "Computer Science undergraduate at BITS Pilani and backend-leaning software engineer who delivers end-to-end. Three engineering internships — enterprise AI at Showpad, AI-agent tooling and benchmarking at Software Tree (USA), and a parcel management system at CRIS, the IT arm of Indian Railways — plus a 1st-place hackathon win out of 50+ teams. The focus: tested, reviewable code, then proof it worked with real numbers.",
 
   about: {
     headline: "Closing the loop between building and measuring.",
     paragraphs: [
       "A builder who finishes. In every project, the interesting part is the decisions — what to build, what to cut, and how to measure whether it moved the needle. Engineering is the unfair advantage; instrumentation is what stands out.",
-      "Across two internships and a hackathon win: event-driven services, 40+ REST APIs, a serverless voice assistant, and a published benchmark study. Impact isn't claimed — it's instrumented, defended with numbers, and written about in public.",
-      "Currently a remote Software Engineering Intern at Software Tree (USA), building a 24/7 inventory-monitoring agent on a JSON-RPC backend, while studying CS at BITS Pilani and Data Science at IIT Madras simultaneously.",
+      "Across three internships and a hackathon win: a Slack integration for an AI sales agent that runs as a platform service in two AWS regions, a 24/7 inventory-monitoring service, a 42-endpoint parcel system for railway stations, a serverless voice assistant, and a published benchmark study. Impact isn't claimed — it's counted, qualified, and written about in public.",
+      "Currently an AI Engineering Intern at Showpad in Pune, carrying the Slack integration for the company's AI Field Seller Agent from a product brief to a platform service in production — with a pre-placement offer for a full-time role. Final-year Computer Science student at BITS Pilani.",
     ],
     funFacts: [
-      "Published a 33-minute benchmark essay on the hidden cost of AI database access.",
-      "Audited the railway system like a stranger would — the proudest feature turned out to be the biggest bottleneck.",
-      "Removed the LLM from the monitoring loop after measuring that arithmetic beat aesthetics.",
+      "Rebuilt a service of about 17,000 lines as a platform in about a week, after one architecture review.",
+      "Published a 20-run benchmark on the hidden cost of AI database access, limitations section included.",
+      "Audited my own railway parcel system a year later — the proudest feature turned out to be the biggest bottleneck.",
+      "Kept the LLM out of a 24/7 monitoring loop, because a formula was the better tool for that job.",
     ],
   },
 
+  // `kind` separates a degree from a certificate, so structured data and the
+  // AI twin never present the certificate as a degree.
   education: [
     {
       school: "BITS Pilani — Pilani Campus",
-      degree: "B.E. Computer Science Engineering",
+      degree: "B.E. Computer Science",
       period: "2023 — 2027",
-      note: "ID: 2023A7PS0586P",
+      kind: "degree",
     },
     {
       school: "IIT Madras",
-      degree: "B.S. Data Science & Applications (Online)",
-      period: "2023 — 2027",
-      note: "Pursued simultaneously with BITS",
+      degree: "Foundational Level in Programming & Data Science · online certificate",
+      period: "2023 — 2025",
+      kind: "certificate",
     },
   ],
 
   experience: [
     {
+      company: "Showpad",
+      location: "Pune, India",
+      role: "AI Engineering Intern",
+      period: "Jul 2026 — Present",
+      stack: [
+        "TypeScript",
+        "Node.js",
+        "AWS Lambda",
+        "API Gateway",
+        "DynamoDB",
+        "SQS",
+        "EventBridge",
+        "OAuth 2.0",
+        "Slack API",
+        "Vitest",
+      ],
+      highlights: [
+        "Received a pre-placement offer (PPO) for a full-time software development role.",
+        "Built the Slack integration for the company's AI Field Seller Agent end to end — research, proof of concept, backend services, web app settings, infrastructure, tests and documentation: 7 capabilities across 7 repositories in TypeScript and Node.js on AWS (Lambda, API Gateway, DynamoDB, SQS, EventBridge).",
+        "Rebuilt a first service of about 17,000 lines as an event-driven platform after an architecture review: signed webhook receivers that answer inside Slack's 3-second limit, OAuth 2.0 and OpenID Connect sign-in, and an internal messaging API, split into 15+ small merge requests for review.",
+        "Deployed the platform service to production in two AWS regions behind a feature flag, and built exactly-once message posting on top of at-least-once queues using leases and DynamoDB conditional writes.",
+        "Closed 45+ findings across three security reviews, wrote unit and integration tests with Vitest and Testcontainers, and set up Datadog monitors on the queue, dead-letter queue and worker errors.",
+        "Worked with product, cloud operations and QA: 8 pages of architecture documentation, 8 work items handed over with test notes, and 2 demos at the company-wide weekly demo session.",
+      ],
+    },
+    {
       company: "Software Tree, LLC",
       location: "USA · Remote",
       role: "Software Engineering Intern",
-      period: "Oct 2025 — Present",
-      stack: ["Python", "LangChain", "LangGraph", "PostgreSQL", "JSON-RPC", "Docker"],
+      period: "Oct 2025 — Jun 2026",
+      stack: ["Python", "Flask", "LangChain", "LangGraph", "PostgreSQL", "MCP", "JSON-RPC", "Docker"],
       highlights: [
-        "Owned end-to-end design of a 24/7 inventory-monitoring service — an event-driven agent over a JSON-RPC backend that auto-detects low-stock items, computes reorder quantity, and dispatches alerts, replacing manual stock checks.",
-        "Designed and ran a 20-session controlled benchmark across 4 tasks on GPT-5.4 + Claude-4.6, instrumenting tokens, cost and latency, and cut token (compute) cost by up to 58% for graph-shaped workloads.",
-        "Built a reusable Python JSON-RPC client with Server-Sent Events streaming and session handling, giving the team typed, schema-safe data access in place of raw SQL.",
-        "Raised release quality across 9 release iterations on live PostgreSQL / Oracle / MySQL / H2; root-caused a reproducible defect with a workaround and surfaced 2 JDBC blockers.",
+        "Built a 24/7 inventory-monitoring service in Python: a Flask REST API and dashboard backed by PostgreSQL, a LangGraph agent for on-demand analysis, a deterministic monitoring loop, reorder-quantity calculation and email alerts.",
+        "Wrote a Python client for the company's MCP server (JSON-RPC 2.0 over HTTP with Server-Sent Events and session handling) and wrapped it as 6 typed tools with Pydantic-validated arguments.",
+        "Designed and ran a 20-run benchmark of two database MCP servers on GPT-5.4 and Claude 4.6, instrumenting tokens, cost and latency; measured up to 58.6% fewer tokens on multi-table workloads and published the method and results on Medium.",
+        "Tested 9 release iterations of a schema reverse-engineering tool on PostgreSQL, Oracle, MySQL and H2; debugged a reproducible NullPointerException to its root cause, supplied a workaround and surfaced 2 JDBC blockers.",
       ],
     },
     {
       company: "Centre for Railway Information Systems (CRIS)",
-      location: "India",
+      location: "New Delhi, India",
       role: "Software Development Intern",
       period: "May 2025 — Jul 2025",
       stack: ["Node.js", "Express", "Sequelize", "SQLite", "JWT", "Docker Compose", "React"],
       highlights: [
-        "Designed and shipped a full-stack Parcel Management System end-to-end: 40+ REST APIs across 6 modules over a 5-table relational schema, JWT role-based access for 3 roles, and Docker Compose deployment with durable volumes.",
-        "Engineered password-less OTP login with a 3-tier email failover (Gmail → Postmark → RapidAPI) that keeps authentication working when any single provider fails, plus a network-wide audit log.",
+        "Built a parcel management system for railway stations end to end: 42 REST endpoints across 6 modules in Node.js and Express over a 5-table SQLite schema, JWT role-based access for 3 roles, and Docker Compose deployment with persistent volumes.",
+        "Implemented passwordless email OTP login with failover across 3 providers (Gmail → Postmark → RapidAPI), public parcel tracking by QR code that returns only non-sensitive fields, and inter-station messaging with a network-wide audit copy.",
       ],
     },
   ],
 
-  projects: [
-    {
-      id: "voice-ai",
-      title: "P2P Lending Voice AI Assistant",
-      badge: "1st of 50+ Teams",
-      period: "Jun 2025",
-      summary:
-        "Led a 4-member team to a 1st-place win at the LenDenClub FinTech hackathon: a serverless, event-driven voice assistant that replaces a lender's first sales conversation.",
-      stack: ["AWS Lambda", "API Gateway WebSocket", "Bedrock", "ElevenLabs", "RAG"],
-      bullets: [
-        "Architected API Gateway WebSocket → Lambda → Bedrock Claude with retrieval-grounded answers and token streaming for sub-second replies.",
-        "Tested robotic vs human voice with 5 users at the venue — 5/5 chose natural; shipped ElevenLabs with a static fallback so the live demo couldn't break.",
-        "Delivered a working live demo in a 48-hour sprint, winning 1st place out of 50+ teams.",
-      ],
-      principle:
-        "The right unit is cost per convinced customer, not cost per minute.",
-      links: {},
-    },
-    {
-      id: "watchdog",
-      title: "Inventory Watchdog Agent",
-      badge: "Production · Software Tree",
-      period: "Oct 2025 — Present",
-      summary:
-        "A 24/7 agent that detects low-stock SKUs, computes reorder quantity, and emails HTML alerts to admins and suppliers — with no spec given, so the success metrics were defined from scratch.",
-      stack: ["Python", "LangGraph", "ReAct", "PostgreSQL", "JSON-RPC"],
-      bullets: [
-        "Defined the success metrics (alert threshold, monitoring interval, delivery reliability) with no brief.",
-        "Removed the LLM from the continuous monitoring loop after measuring per-check cost and latency — kept deterministic SQL in the loop, LLM only on demand.",
-        "Published the decision rubric as a Medium article with a companion YouTube + podcast walkthrough.",
-      ],
-      principle:
-        "Rules where you need vigilance, AI where you need judgment — decide by arithmetic, not aesthetics.",
-      links: {},
-    },
-    {
-      id: "parcel",
-      title: "Railway Parcel Management System",
-      badge: "CRIS · Indian Railways",
-      period: "May 2025 — Jul 2025",
-      summary:
-        "Replaced a paper-based, 30–45-minute booking process with a full-stack system — then capacity-planned it for the real 7,000+ station network and audited the design for scale.",
-      stack: ["React 18", "Express", "Sequelize", "SQLite", "JWT", "Docker"],
-      bullets: [
-        "Built end-to-end: 40+ REST endpoints, 5-table schema, OTP login with 3-provider fallback, QR-based public tracking with safe field projection.",
-        "Capacity-planned for 7,000+ stations / 1.2M tons/yr (~100 event-writes/sec peak).",
-        "Found the proudest feature — broadcasting every update to every station — would be the biggest bottleneck (~3B rows/day); redesigned it as an append-only event log with targeted routing.",
-      ],
-      principle:
-        "Ask what breaks at 100× before shipping — and audit your own work like a stranger would.",
-      links: {},
-    },
-    {
-      id: "fraud",
-      title: "AI Interview Integrity & Fraud Detection",
-      badge: "APOGEE 2026",
-      period: "Apr 2026",
-      summary:
-        "A recruiter-facing system that flags interview fraud but never auto-rejects — every flagged person is owed a reason.",
-      stack: ["Python", "FastAPI", "SQLite", "scikit-learn", "Streamlit"],
-      bullets: [
-        "FastAPI backend with 30+ endpoints, 5 SQLite tables and HMAC-verified webhooks.",
-        "Hybrid explainable scoring: linguistic (TF-IDF drift, readability) + behavioral (latency, WPM) fused with experience-calibrated thresholds.",
-        "Deterministic flags are merged into Claude's final JSON report by construction, so the LLM can't silently drop a triggered signal.",
-      ],
-      principle:
-        "When a false positive costs a career, AI advises and humans decide.",
-      links: {},
-    },
-  ],
+  projects,
 
   skills: [
     {
       group: "Languages",
-      items: ["Python", "Java", "C/C++", "SQL", "JavaScript", "TypeScript", "Bash"],
+      items: ["Python", "TypeScript", "JavaScript", "SQL", "Java", "C/C++"],
     },
     {
-      group: "Backend & Systems",
+      group: "Backend",
       items: [
-        "System Design",
-        "Distributed Systems",
-        "Microservices",
-        "REST / WebSocket",
+        "REST APIs",
         "FastAPI",
-        "Node / Express",
-        "Concurrency",
-        "DSA",
+        "Flask",
+        "Node.js / Express",
+        "OAuth 2.0 / OpenID Connect",
+        "JWT",
+        "Webhooks",
+        "Event-driven architecture",
       ],
     },
     {
-      group: "Data & AI",
+      group: "Databases & Cloud",
       items: [
-        "LLMs",
+        "PostgreSQL",
+        "MySQL",
+        "SQLite",
+        "DynamoDB",
+        "AWS (Lambda, API Gateway, SQS, EventBridge, S3)",
+        "Amazon Bedrock",
+      ],
+    },
+    {
+      group: "Tools & Testing",
+      items: [
+        "Git",
+        "Docker",
+        "GitLab CI/CD",
+        "GitHub Actions",
+        "pytest",
+        "Vitest",
+        "Playwright",
+        "Testcontainers",
+        "Datadog",
+      ],
+    },
+    {
+      group: "AI",
+      items: [
+        "LLM agents",
         "LangChain / LangGraph",
-        "ReAct Agents",
         "RAG",
         "MCP",
-        "Prompt Engineering",
-        "LLM Evaluation",
-        "scikit-learn",
-        "pandas",
+        "Prompt engineering",
+        "LLM evaluation",
+        "AI coding tools (Cursor, Claude Code)",
       ],
     },
     {
-      group: "Cloud & Tooling",
-      items: ["AWS (Lambda, API Gateway, Bedrock, S3)", "PostgreSQL", "Docker", "Git/CI-CD", "Linux"],
+      group: "Frontend",
+      items: ["Next.js", "React", "Tailwind CSS"],
     },
   ],
 
   writing: [
     {
       title: "The Hidden Tax of AI Database Access",
-      blurb: "A 33-minute benchmark essay on token cost across MCP database tools.",
+      blurb:
+        "Two MCP servers, two models, 20 benchmark runs: what it costs an AI agent to reach a relational database, in tokens, dollars and seconds.",
       tag: "Benchmark · Apr 2026",
-      href: "https://medium.com/@tanushsinghal22082004",
+      href: BENCHMARK_ARTICLE,
     },
     {
       title: "Building an AI-Powered Inventory Watchdog",
-      blurb: "Why the LLM left the monitoring loop — a decision rubric.",
+      blurb:
+        "How a 24/7 inventory agent is put together: direct queries for monitoring, an AI agent for analysis.",
       tag: "Architecture · Nov 2025",
-      href: "https://medium.com/@tanushsinghal22082004",
+      href: WATCHDOG_ARTICLE,
     },
   ],
 
   achievements: [
-    "1st Place / 50+ Teams — Matrix Protocol AI Hackathon (LenDenClub, FinTech).",
-    "Technical Author on Medium — 2 long-form engineering essays with YouTube + podcast walkthroughs.",
-    "Shipped production code across two internships (USA + Indian Railways).",
+    "Pre-placement offer from Showpad for a full-time software development role.",
+    "1st place of 50+ teams — Matrix Protocol AI Hackathon by LenDenClub (Mumbai, Jun 2025).",
+    "270+ LeetCode problems solved (148 medium, 52 hard).",
+    "2 engineering articles on Medium, with YouTube and podcast walkthroughs of the inventory agent.",
   ],
 
-  // A short editorial "by the numbers" band.
+  // A short editorial "by the numbers" band. The hero shows the first four;
+  // the overview grid shows all six, which fill it exactly.
   stats: [
-    { value: "1st", label: "of 50+ teams", sub: "FinTech hackathon" },
-    { value: "40+", label: "REST APIs", sub: "shipped end-to-end" },
-    { value: "58%", label: "token cost cut", sub: "graph workloads" },
-    { value: "2", label: "internships", sub: "USA + Indian Railways" },
+    { value: "1st", label: "of 50+ teams", sub: "LenDenClub AI hackathon" },
+    { value: "3", label: "internships", sub: "Showpad · Software Tree · CRIS" },
+    { value: "58.6%", label: "fewer tokens", sub: "measured · multi-table workloads" },
+    { value: "42", label: "REST endpoints", sub: "parcel system at CRIS" },
+    { value: "2", label: "AWS regions in production", sub: "Slack platform at Showpad" },
+    { value: "270+", label: "LeetCode problems", sub: "148 medium · 52 hard" },
   ],
 
   // The "how I think" statement + decision principles (classic editorial pull-quotes).
@@ -232,15 +424,15 @@ export const profile = {
     principles: [
       {
         quote: "Rules where you need vigilance, AI where you need judgment.",
-        context: "On removing the LLM from the monitoring loop.",
+        context: "On keeping the LLM out of a 24/7 monitoring loop.",
       },
       {
         quote: "Ask what breaks at 100× before shipping — and audit your own work like a stranger would.",
-        context: "On finding the proudest feature was the system's biggest bottleneck.",
+        context: "On finding, a year later, that the proudest feature was the design's biggest bottleneck.",
       },
       {
         quote: "The right unit is cost per convinced customer, not cost per minute.",
-        context: "On choosing a human voice over a free robotic one, and winning the room.",
+        context: "On choosing a natural voice over a robotic one, after 5 of 5 people at the venue preferred it.",
       },
       {
         quote: "When a false positive costs a career, AI advises and humans decide.",
@@ -250,75 +442,115 @@ export const profile = {
   },
 
   // Personal timeline — milestones across education, work, projects, and writing.
+  // Entries with the same sortKey keep the order they are written in.
   timeline: [
     {
       date: "Aug 2023",
       sortKey: "2023-08",
       title: "Started at BITS Pilani",
-      subtitle: "B.E. Computer Science Engineering — Pilani Campus",
+      subtitle: "B.E. Computer Science — Pilani Campus",
       category: "education",
     },
     {
-      date: "Aug 2023",
-      sortKey: "2023-08",
-      title: "Enrolled at IIT Madras",
-      subtitle: "B.S. Data Science & Applications (online), pursued alongside BITS",
+      date: "Sep 2024",
+      sortKey: "2024-09",
+      title: "IIT Madras Foundational Level certificate",
+      subtitle: "Programming and Data Science, an online programme taken alongside BITS",
       category: "education",
     },
     {
       date: "May 2025",
       sortKey: "2025-05",
       title: "CRIS internship begins",
-      subtitle: "Full-stack Parcel Management System for Indian Railways",
+      subtitle: "A parcel management system for railway stations, at the IT arm of Indian Railways",
       category: "work",
     },
     {
       date: "Jun 2025",
       sortKey: "2025-06",
       title: "1st of 50+ teams — LenDenClub hackathon",
-      subtitle: "Led a 4-member team; shipped a serverless voice AI assistant in 48 hours",
+      subtitle: "Led a 4-member team; built a serverless voice AI assistant in 48 hours",
       category: "milestone",
     },
     {
       date: "Jul 2025",
       sortKey: "2025-07",
-      title: "Railway PMS shipped",
-      subtitle: "40+ REST APIs, JWT auth, Docker Compose — capacity-planned for 7,000+ stations",
+      title: "Parcel system handed over",
+      subtitle:
+        "42 REST endpoints, JWT roles, OTP login with 3-provider failover and Docker Compose — a working MVP on seed data for 7 stations",
       category: "project",
     },
     {
       date: "Oct 2025",
       sortKey: "2025-10",
-      title: "Software Tree internship",
-      subtitle: "Remote SDE intern (USA) — building the Inventory Watchdog agent",
+      title: "Software Tree internship begins",
+      subtitle: "Remote Software Engineering Intern for a US data-integration company",
       category: "work",
     },
     {
       date: "Nov 2025",
       sortKey: "2025-11",
-      title: "Published Inventory Watchdog essay",
-      subtitle: "Medium architecture deep-dive — why the LLM left the monitoring loop",
+      title: "Published the Inventory Watchdog article",
+      subtitle: "How a 24/7 inventory agent is built: direct queries for monitoring, an AI agent for analysis",
       category: "writing",
     },
     {
       date: "Apr 2026",
       sortKey: "2026-04",
-      title: "APOGEE 2026 — fraud detection system",
+      title: "APOGEE 2026 — interview integrity system",
       subtitle: "Hybrid explainable scoring; AI advises, humans decide",
       category: "project",
     },
     {
       date: "Apr 2026",
       sortKey: "2026-04",
-      title: "Published MCP benchmark study",
-      subtitle: "33-minute essay on the hidden tax of AI database access",
+      title: "Published the MCP benchmark study",
+      subtitle: "20 runs, two MCP servers, two models — up to 58.6% fewer tokens on multi-table workloads",
       category: "writing",
     },
     {
-      date: "Present",
+      date: "Jun 2026",
       sortKey: "2026-06",
-      title: "Building in public",
-      subtitle: "Shipping agentic backends, benchmarking LLM tooling, open to SDE / AI internships",
+      title: "Audited the parcel system for scale",
+      subtitle:
+        "A design study for the 7,000+ station network: found the design's own broadcast bottleneck and redesigned it as an event log",
+      category: "project",
+    },
+    {
+      date: "Jun 2026",
+      sortKey: "2026-06",
+      title: "CodeWard open-sourced",
+      subtitle: "A dependency-free Python tool that checks AI-generated code before it is committed",
+      category: "project",
+    },
+    {
+      date: "Jul 2026",
+      sortKey: "2026-07",
+      title: "Showpad internship begins",
+      subtitle: "AI Engineering Intern on the Pune AI team, on-site",
+      category: "work",
+    },
+    {
+      date: "Oct 2026",
+      sortKey: "2026-10",
+      title: "Slack platform service in production",
+      subtitle:
+        "Live in two AWS regions behind a feature flag, after an architecture review and a rebuild as a platform",
+      category: "milestone",
+    },
+    {
+      date: "Nov 2026",
+      sortKey: "2026-11",
+      title: "EXPECT: Said ≠ Seen",
+      subtitle: "A voice-first bug reporting tool with 99 unit tests and 19 browser tests, built for a hackathon",
+      category: "project",
+    },
+    {
+      date: "Present",
+      sortKey: "2026-12",
+      title: "Wrapping up at Showpad",
+      subtitle:
+        "With a pre-placement offer for a full-time software development role in hand; open to internships now and full-time roles from 2027",
       category: "milestone",
     },
   ],
@@ -330,7 +562,7 @@ export const profile = {
       quote:
         "Your work during the internship has been exceptional — not just technically strong, but also thoughtful, reliable, and mature in execution. The contributions you made around ORMCP, Gilhari, JDX, LLM systems, and agent workflows stood out, and several times you operated well beyond what I'd normally expect from an intern. Your work on the Inventory Watchdog project, the related YouTube video and podcast, and the benchmark article have been outstanding. More importantly, you approached problems with curiosity, ownership, and a strong learning mindset, which has made working with you a pleasure. I genuinely believe you have a very strong profile for roles in GenAI, backend infrastructure, AI systems engineering, and intelligent usage of AI tools, and I'm confident you'll do very well wherever you go next. You've made a real impact here.",
       name: "Damodar Periwal",
-      role: "Founder, Software Tree",
+      role: "President & CEO, Software Tree",
       company: "Software Tree, LLC",
       relationship: "Internship manager · USA",
     },
@@ -350,7 +582,6 @@ export const profile = {
 } as const;
 
 export type Profile = typeof profile;
-export type Project = (typeof profile.projects)[number];
 
 // Section anchors the AI agent can navigate to.
 export const SECTION_IDS = [

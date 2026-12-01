@@ -81,8 +81,13 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
       className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
       onClick={onClose}
     >
+      {/* data-lenis-prevent hands wheel and touch scrolling back to this panel.
+          Without it the smooth-scroll layer moves the page behind the dialog
+          and a long project cannot be read to the end. The extra bottom padding
+          on phones lets the last row scroll clear of the floating AI-twin button. */}
       <div
-        className="glass relative max-h-[88svh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-line p-7 sm:rounded-3xl"
+        data-lenis-prevent
+        className="glass relative max-h-[88svh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl border border-line p-7 pb-24 sm:rounded-3xl sm:pb-7"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -93,9 +98,12 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
           ✕
         </button>
 
-        <span className="rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-1 font-mono text-[11px] text-[var(--accent)]">
-          {project.badge}
-        </span>
+        <div className="flex flex-wrap items-center gap-3 pr-12">
+          <span className="rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-1 font-mono text-[11px] text-[var(--accent)]">
+            {project.badge}
+          </span>
+          <span className="font-mono text-xs text-muted">{project.period}</span>
+        </div>
         <h3 className="font-display mt-4 text-3xl font-bold">{project.title}</h3>
         <p className="mt-3 text-muted">{project.summary}</p>
 
@@ -125,6 +133,24 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
             </span>
           ))}
         </div>
+
+        {project.links.length > 0 && (
+          <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-6">
+            {project.links.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-hover
+                className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-medium text-fg transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                {link.label}
+                <span aria-hidden>↗</span>
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
