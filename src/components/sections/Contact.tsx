@@ -34,7 +34,7 @@ export default function Contact() {
     (async () => {
       try {
         const cal = await getCalApi();
-        cal("ui", { theme: "dark", hideEventTypeDetails: false });
+        cal("ui", { theme: "light", hideEventTypeDetails: false });
       } catch {}
     })();
     const onBook = () => openBooking();
@@ -61,28 +61,24 @@ export default function Contact() {
           <div className="mt-9 flex flex-wrap gap-3">
             <button
               onClick={openBooking}
-              data-hover
               className="btn-accent inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-transform hover:scale-105"
             >
               <CalIcon /> Book a call
             </button>
             <button
               onClick={() => window.dispatchEvent(new CustomEvent("agent:open"))}
-              data-hover
               className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-[var(--accent)]"
             >
               Ask my AI twin
             </button>
             <button
               onClick={() => downloadResume()}
-              data-hover
               className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-[var(--accent)]"
             >
               Download résumé
             </button>
             <button
               onClick={copyPortfolioLink}
-              data-hover
               className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-[var(--accent)]"
             >
               {copied ? "Link copied" : "Share portfolio"}
@@ -106,7 +102,6 @@ function ContactLink({ label, value, href }: { label: string; value: string; hre
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      data-hover
       className="group rounded-2xl border border-line p-4 transition-colors hover:border-[var(--accent)]"
     >
       <p className="font-mono text-[11px] uppercase tracking-widest text-muted">{label}</p>

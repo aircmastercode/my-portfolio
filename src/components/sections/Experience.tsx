@@ -68,7 +68,6 @@ export default function Experience() {
                       href={cert.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      data-hover
                       className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:underline"
                     >
                       View certificate

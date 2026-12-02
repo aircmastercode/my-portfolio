@@ -1,25 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Fraunces, Instrument_Serif } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { profile } from "@/data/profile";
 
-const sans = Geist({ variable: "--font-sans", subsets: ["latin"], display: "swap" });
-const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"], display: "swap" });
-
-// Classic editorial display serif (variable, optical sizing) + an expressive
-// single-weight italic serif for accents. The 2026 serif-revival pairing.
-const display = Fraunces({
-  variable: "--font-display",
+// Three faces, each with one job:
+//   Bricolage Grotesque  headlines and big numbers
+//   Geist                body text and buttons
+//   Geist Mono           small labels, measurements and anything code-like
+const display = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
   display: "swap",
 });
-const serif = Instrument_Serif({
-  variable: "--font-serif",
+const ui = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
+  display: "swap",
+});
+const mono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
   display: "swap",
 });
 
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#faf8f3",
   width: "device-width",
   initialScale: 1,
 };
@@ -89,12 +89,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      data-theme="dark"
-      className={`${sans.variable} ${mono.variable} ${display.variable} ${serif.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={`${display.variable} ${ui.variable} ${mono.variable}`}>
       <body>
         <script
           type="application/ld+json"

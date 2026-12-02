@@ -4,7 +4,7 @@ An immersive, AI-powered personal portfolio. Visitors don't just read about me �
 they **talk** to an AI twin that speaks back, gives a guided tour by scrolling/navigating
 the site, answers anything about my work, and books an interview on the spot.
 
-Built with **Next.js 16 · React 19 · Three.js (R3F) · GSAP · Lenis · Claude · ElevenLabs**.
+Built with **Next.js 16 · React 19 · Tailwind CSS 4 · Claude · ElevenLabs**.
 
 > Full architecture, design rationale, cost model, and research live in
 > [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md).
@@ -53,7 +53,7 @@ NEXT_PUBLIC_CAL_LINK=yourname/30min
 
 ### Profile viewer counter (optional)
 
-Shows a live count of unique portfolio visitors in the hero and footer. Requires a
+Shows a live count of unique portfolio visitors in the footer. Requires a
 free **Vercel KV** or **Upstash Redis** database (persists across serverless cold starts).
 
 **Vercel (recommended):** Project → Storage → Create Database → KV → Connect to project.
@@ -72,7 +72,7 @@ Without these keys the counter stays hidden — everything else works normally.
 Browser  ──►  /api/chat (Next route, holds keys)  ──►  Claude (Haiku 4.5)
    ▲              │  guardrails: rate limit · daily cap · input screening · topic fence
    │              └─ returns { text, toolCalls }
-   └── agent "hands" execute toolCalls: scroll, open project, book, theme, resume
+   └── agent "hands" execute toolCalls: scroll, open project, book, resume
 ```
 
 - **Knowledge & persona:** `src/lib/knowledge.ts` (honest "allowed vs forbidden claims").
@@ -99,13 +99,13 @@ src/
 │     ├─ tts/route.ts       # premium voice (ElevenLabs) w/ fallback
 │     └─ visitors/route.ts  # unique visitor + page-view counter (KV/Redis)
 ├─ components/
-│  ├─ layout/               # SmoothScroll, Navbar, Footer, CustomCursor
-│  ├─ three/HeroScene.tsx   # R3F immersive 3D hero
-│  ├─ sections/             # Hero, About, Experience, Projects, Skills, Writing, Contact
+│  ├─ site/                 # Nav, Footer, ReadBar (floating bar), ProofCard, Brand, icons
+│  ├─ sections/             # Hero, Facts, Overview, About, Experience, Projects, Skills, Writing, Contact
 │  ├─ agent/                # AgentWidget + useSpeech (chat + voice)
-│  └─ ui/                   # Reveal, SectionHeading
+│  └─ ui/                   # Reveal, SectionHeading, ActivityGrid, VisitorCounter
+├─ hooks/                   # useMediaQuery, useVisitorCount
 ├─ data/profile.ts          # ← single source of truth
-└─ lib/                     # knowledge (system prompt), tools, agent-actions
+└─ lib/                     # knowledge (system prompt), tools, agent-actions, site (chapter list)
 ```
 
 ---

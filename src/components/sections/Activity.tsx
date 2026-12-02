@@ -62,7 +62,6 @@ function PlatformLink({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      data-hover
       className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 transition-colors hover:border-[var(--accent)]"
     >
       <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">

@@ -17,7 +17,6 @@ export default function Writing() {
               href={w.href}
               target="_blank"
               rel="noopener noreferrer"
-              data-hover
               className="hover-lift group block h-full rounded-3xl border border-line bg-bg-elev/40 p-6"
             >
               <span className="font-mono text-[11px] text-[var(--accent-2)]">{w.tag}</span>

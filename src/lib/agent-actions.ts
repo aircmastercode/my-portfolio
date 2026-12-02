@@ -2,15 +2,13 @@
 // Decoupled via window events so any component can react.
 import type { ToolCall } from "@/lib/tools";
 
+// Scrolls a section to the top of the screen. The page's `scroll-padding-top`
+// keeps it clear of the fixed nav.
 export function scrollToSection(section: string) {
-  const target = `#${section}`;
-  const el = document.querySelector(target);
+  const el = document.getElementById(section);
   if (!el) return;
-  if (window.__lenis) {
-    window.__lenis.scrollTo(el as HTMLElement, { offset: 0, duration: 1.3 });
-  } else {
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
 export function downloadResume(url = "/resume.pdf") {

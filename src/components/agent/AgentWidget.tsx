@@ -66,12 +66,30 @@ export default function AgentWidget() {
     [messages, thinking, voiceOn, speak, stopSpeaking, scrollDown]
   );
 
-  // Open on global event + greet once.
+  // Any button on the page can open the panel by sending "agent:open".
   useEffect(() => {
     const onOpen = () => setOpen(true);
     window.addEventListener("agent:open", onOpen);
     return () => window.removeEventListener("agent:open", onOpen);
   }, []);
+
+  // Closing also stops the voice and the microphone.
+  const close = useCallback(() => {
+    stopSpeaking();
+    stopListening();
+    setOpen(false);
+  }, [stopSpeaking, stopListening]);
+
+  // Let the page know, so the floating bar can step aside. Escape closes.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("agent:state", { detail: open }));
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
 
   useEffect(() => {
     if (open && !greeted) {
@@ -101,32 +119,22 @@ export default function AgentWidget() {
 
   return (
     <>
-      {/* Launcher */}
-      <button
-        onClick={() => setOpen((o) => !o)}
-        data-hover
-        aria-label="Talk to Tanush's AI twin"
-        className="fixed bottom-5 right-5 z-[70] flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] accent-glow transition-transform hover:scale-110"
-      >
-        {(speaking || listening) && (
-          <span className="orb-pulse absolute inset-0 rounded-full bg-[var(--accent)]" />
-        )}
-        <span className="relative">{open ? <CloseIcon /> : <MicIcon />}</span>
-      </button>
-
-      {/* Panel */}
+      {/* Panel. It is opened from the nav, the hero and the floating bar. */}
       <div
-        className={`fixed bottom-24 right-5 z-[70] flex w-[calc(100vw-2.5rem)] max-w-[380px] flex-col overflow-hidden rounded-3xl border border-line transition-all duration-300 sm:w-[380px] ${
+        role="dialog"
+        aria-label={`${profile.name}'s AI twin`}
+        inert={!open}
+        className={`fixed bottom-5 right-5 z-[70] flex w-[calc(100vw-2.5rem)] max-w-[380px] flex-col overflow-hidden rounded-3xl border-2 border-[var(--ink)] bg-white shadow-[6px_6px_0_var(--ink)] transition-all duration-300 sm:w-[380px] ${
           open ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
         }`}
-        style={{ height: "min(560px, 70svh)", background: "color-mix(in srgb, var(--bg-elev) 88%, transparent)", backdropFilter: "blur(18px)" }}
+        style={{ height: "min(560px, 78svh)" }}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)]/15 font-display text-sm font-bold text-[var(--accent)]">
+            <div className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--tape)] font-display text-sm font-bold text-[var(--ink)]">
               {profile.initials}
-              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--bg-elev)] bg-[var(--accent-2)]" />
+              <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-[var(--ok)]" />
             </div>
             <div>
               <p className="text-sm font-semibold leading-tight">{profile.name}&apos;s AI twin</p>
@@ -135,14 +143,24 @@ export default function AgentWidget() {
               </p>
             </div>
           </div>
-          <button
-            onClick={toggleVoice}
-            data-hover
-            aria-label={voiceOn ? "Mute voice" : "Unmute voice"}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
-          >
-            {voiceOn ? <SpeakerIcon /> : <MuteIcon />}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleVoice}
+              aria-label={voiceOn ? "Mute voice" : "Unmute voice"}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:border-[var(--ink)] hover:text-fg"
+            >
+              {voiceOn ? <SpeakerIcon /> : <MuteIcon />}
+            </button>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:border-[var(--ink)] hover:text-fg"
+            >
+              <CloseIcon />
+            </button>
+          </div>
         </div>
 
         {/* Messages */}
@@ -165,7 +183,7 @@ export default function AgentWidget() {
           ))}
           {listening && interim && (
             <div className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl bg-[var(--accent)]/40 px-3.5 py-2.5 text-sm italic text-[var(--accent-contrast)]">
+              <div className="max-w-[85%] rounded-2xl bg-[var(--tape)] px-3.5 py-2.5 text-sm italic text-[var(--ink)]">
                 {interim}…
               </div>
             </div>
@@ -190,7 +208,6 @@ export default function AgentWidget() {
                 <button
                   key={s}
                   onClick={() => send(s)}
-                  data-hover
                   className="rounded-full border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-[var(--accent)] hover:text-fg"
                 >
                   {s}
@@ -213,10 +230,11 @@ export default function AgentWidget() {
               <button
                 type="button"
                 onClick={toggleMic}
-                data-hover
                 aria-label={listening ? "Stop listening" : "Start talking"}
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
-                  listening ? "bg-[var(--accent-warm)] text-[var(--accent-contrast)]" : "border border-line text-muted hover:text-fg"
+                  listening
+                    ? "border-2 border-[var(--ink)] bg-[var(--tape)] text-[var(--ink)]"
+                    : "border border-line text-muted hover:text-fg"
                 }`}
               >
                 <MicIcon />
@@ -231,7 +249,6 @@ export default function AgentWidget() {
             <button
               type="submit"
               disabled={!input.trim()}
-              data-hover
               aria-label="Send"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] transition-opacity disabled:opacity-40"
             >

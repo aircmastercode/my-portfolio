@@ -65,7 +65,6 @@ export default function Testimonials() {
                   href={c.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  data-hover
                   className="group flex items-start justify-between gap-4 rounded-2xl border border-line p-4 transition-colors hover:border-[var(--accent)]"
                 >
                   <div>

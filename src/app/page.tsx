@@ -1,11 +1,8 @@
-import SmoothScroll from "@/components/layout/SmoothScroll";
-import CustomCursor from "@/components/layout/CustomCursor";
-import Preloader from "@/components/layout/Preloader";
-import ScrollProgress from "@/components/layout/ScrollProgress";
-import ThemeInit from "@/components/layout/ThemeInit";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import Nav from "@/components/site/Nav";
+import Footer from "@/components/site/Footer";
+import ReadBar from "@/components/site/ReadBar";
 import Hero from "@/components/sections/Hero";
+import Facts from "@/components/sections/Facts";
 import Overview from "@/components/sections/Overview";
 import About from "@/components/sections/About";
 import Approach from "@/components/sections/Approach";
@@ -19,16 +16,15 @@ import Testimonials from "@/components/sections/Testimonials";
 import Contact from "@/components/sections/Contact";
 import AgentWidget from "@/components/agent/AgentWidget";
 
+// The whole site is this one page. Section order here is the order on screen;
+// keep `SECTION_LABELS` in `src/lib/site.ts` in the same order.
 export default function Home() {
   return (
-    <SmoothScroll>
-      <Preloader />
-      <ScrollProgress />
-      <ThemeInit />
-      <CustomCursor />
-      <Navbar />
+    <>
+      <Nav />
       <main>
         <Hero />
+        <Facts />
         <Overview />
         <About />
         <Approach />
@@ -42,7 +38,8 @@ export default function Home() {
         <Contact />
       </main>
       <Footer />
+      <ReadBar />
       <AgentWidget />
-    </SmoothScroll>
+    </>
   );
 }

@@ -19,6 +19,18 @@ export type Project = {
   links: readonly ProjectLink[];
 };
 
+// One measured fact for the card in the hero. It links to its evidence: a
+// project (by id) or a section of the page.
+export type Proof = {
+  lead: string;
+  value: string;
+  unit: string;
+  note: string;
+  how: string;
+  project?: string;
+  section?: string;
+};
+
 const MEDIUM = "https://medium.com/@tanushsinghal22082004";
 const BENCHMARK_ARTICLE = `${MEDIUM}/the-hidden-tax-of-ai-database-access-two-mcp-servers-two-models-20-benchmark-runs-a524169ac6a3`;
 const WATCHDOG_ARTICLE = `${MEDIUM}/building-an-ai-powered-inventory-watchdog-how-i-created-a-24-7-guardian-for-e-commerce-stock-601a87096a01`;
@@ -229,6 +241,136 @@ export const profile = {
       "building the Slack integration for its AI sales agent — on-site in Pune, with a pre-placement offer for a full-time role.",
   },
 
+  // ── Top of the page ───────────────────────────────────────────────────
+  // The headline is the tagline above, shortened, one sentence to a line. The
+  // marked words of the last line get the highlighter.
+  hero: {
+    eyebrow: "Tanush Singhal · Backend & AI Engineer",
+    lines: ["Build it.", "Prove it worked."],
+    last: { plain: "With", marked: "real numbers." },
+    lede: "I'm Tanush Singhal, a backend and AI engineer in my final year at BITS Pilani. Three internships, a first-place hackathon win, and an AI twin on this page that answers out loud.",
+    // The card beside the headline steps through these. Each one opens the
+    // project (or section) where the number comes from. `how` says how the
+    // number was arrived at; `lead` is a qualifier shown before the value.
+    proofs: [
+      {
+        lead: "",
+        value: "1st",
+        unit: "of 50+ teams",
+        note: "LenDenClub's Matrix Protocol AI Hackathon, leading a team of four.",
+        how: "judged",
+        project: "voice-ai",
+      },
+      {
+        lead: "up to",
+        value: "58.6%",
+        unit: "fewer tokens",
+        note: "A 20-run benchmark of two database MCP servers, on multi-table workloads.",
+        how: "measured",
+        project: "benchmark",
+      },
+      {
+        lead: "",
+        value: "42",
+        unit: "REST endpoints",
+        note: "A parcel system for railway stations, built end to end at CRIS.",
+        how: "counted",
+        project: "parcel",
+      },
+      {
+        lead: "",
+        value: "2",
+        unit: "AWS regions in production",
+        note: "The Slack platform service at Showpad, behind a feature flag.",
+        how: "shipped",
+        project: "slack-agent",
+      },
+      {
+        lead: "",
+        value: "99",
+        unit: "unit tests",
+        note: "Plus 19 browser tests, on a voice-first bug reporting tool.",
+        how: "counted",
+        project: "expect",
+      },
+      {
+        lead: "",
+        value: "270+",
+        unit: "LeetCode problems",
+        note: "148 medium and 52 hard.",
+        how: "solved",
+        section: "activity",
+      },
+    ] as readonly Proof[],
+  },
+
+  // The moving measuring tape under the hero.
+  tape: [
+    "3 internships",
+    "Pre-placement offer from Showpad",
+    "1st of 50+ teams",
+    "2 engineering articles",
+    "7 capabilities across 7 repositories",
+    "Open to internships now, full-time from 2027",
+  ],
+
+  // The four-column strip under the tape. Keep each value under about 30
+  // characters so it stays on one line on a laptop.
+  facts: [
+    { label: "Now", value: "AI Engineering Intern, Showpad" },
+    { label: "Studying", value: "Computer Science, BITS Pilani" },
+    { label: "Open to", value: "Internships, full-time from 2027" },
+    { label: "Based in", value: "Ghaziabad, India · will relocate" },
+  ],
+
+  // "At a glance": two context cards and three number tiles.
+  glance: {
+    eyebrow: "At a glance",
+    title: { plain: "The proof,", marked: "up front." },
+    sub: "Where I am now, and the short version in numbers.",
+    stamp: ["Open to", "roles"],
+    current: {
+      tag: "Currently",
+      title: { plain: "AI Engineering Intern at", marked: "Showpad." },
+      text: "Building the Slack integration for its AI sales agent, on-site in Pune. A pre-placement offer for a full-time role came out of it.",
+    },
+    education: {
+      tag: "Education",
+      title: { plain: "B.E. Computer Science at", marked: "BITS Pilani." },
+      points: [
+        "Pilani Campus, 2023 — 2027",
+        "IIT Madras Foundational Level certificate, 2023 — 2025",
+        "Data structures and algorithms, databases, operating systems, networks",
+      ],
+    },
+    tiles: [
+      {
+        value: "3",
+        label: "internships",
+        text: "Showpad, Software Tree (USA) and CRIS, the IT arm of Indian Railways.",
+      },
+      {
+        value: "7",
+        label: "repositories, one integration",
+        text: "The Slack work at Showpad: 7 capabilities across 7 repositories.",
+      },
+      {
+        value: "2",
+        label: "engineering articles",
+        text: "Published on Medium, with video and podcast walkthroughs of one of them.",
+      },
+    ],
+  },
+
+  // The dark footer. `chip` is the outlined note under the blurb.
+  footer: {
+    blurb:
+      "Backend-leaning software engineer and final-year Computer Science student at BITS Pilani. I build things end to end, then measure whether they worked.",
+    chip: "Open to internships now, full-time from 2027",
+    elsewhere: "The code, the writing and the full work history.",
+    contact: "Hiring, collaborating or just curious? Say hello.",
+  },
+
   intro:
     "Computer Science undergraduate at BITS Pilani and backend-leaning software engineer who delivers end-to-end. Three engineering internships — enterprise AI at Showpad, AI-agent tooling and benchmarking at Software Tree (USA), and a parcel management system at CRIS, the IT arm of Indian Railways — plus a 1st-place hackathon win out of 50+ teams. The focus: tested, reviewable code, then proof it worked with real numbers.",
 
@@ -402,17 +544,6 @@ export const profile = {
     "1st place of 50+ teams — Matrix Protocol AI Hackathon by LenDenClub (Mumbai, Jun 2025).",
     "270+ LeetCode problems solved (148 medium, 52 hard).",
     "2 engineering articles on Medium, with YouTube and podcast walkthroughs of the inventory agent.",
-  ],
-
-  // A short editorial "by the numbers" band. The hero shows the first four;
-  // the overview grid shows all six, which fill it exactly.
-  stats: [
-    { value: "1st", label: "of 50+ teams", sub: "LenDenClub AI hackathon" },
-    { value: "3", label: "internships", sub: "Showpad · Software Tree · CRIS" },
-    { value: "58.6%", label: "fewer tokens", sub: "measured · multi-table workloads" },
-    { value: "42", label: "REST endpoints", sub: "parcel system at CRIS" },
-    { value: "2", label: "AWS regions in production", sub: "Slack platform at Showpad" },
-    { value: "270+", label: "LeetCode problems", sub: "148 medium · 52 hard" },
   ],
 
   // The "how I think" statement + decision principles (classic editorial pull-quotes).
