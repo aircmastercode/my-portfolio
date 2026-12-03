@@ -42,7 +42,7 @@ export default function Overview() {
               <h3>
                 {g.education.title.plain} <span className="hl">{g.education.title.marked}</span>
               </h3>
-              <ul>
+              <ul className="dots">
                 {g.education.points.map((point) => (
                   <li key={point}>{point}</li>
                 ))}

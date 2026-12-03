@@ -1,19 +1,21 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { SECTION_IDS, profile } from "@/data/profile";
+import { profile } from "@/data/profile";
+import { SECTIONS } from "@/lib/site";
+import type { Booking } from "@/lib/booking";
 
-// Tool definitions sent to Claude. These are executed CLIENT-SIDE (the agent's
-// "hands" that drive the website). They are fire-and-forget UI actions.
+// The actions the AI twin can take on the page. The model asks for an action,
+// the server tells it what the visitor now sees so it can finish its reply,
+// and the browser carries the action out (`src/lib/agent-actions.ts`).
 export const AGENT_TOOLS: Anthropic.Tool[] = [
   {
     name: "navigate_to_section",
-    description:
-      "Smoothly scroll the website to a section to give the visitor a guided tour. Call this whenever you reference a part of the site.",
+    description: "Scroll the page to one of its sections, so the visitor sees what you are talking about.",
     input_schema: {
       type: "object",
       properties: {
         section: {
           type: "string",
-          enum: [...SECTION_IDS],
+          enum: SECTIONS.map((s) => s.id),
           description: "The section to scroll to.",
         },
       },
@@ -22,14 +24,15 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "highlight_project",
-    description: "Open and spotlight a specific project so the visitor can see the details.",
+    description:
+      "Open one project on the visitor's screen, with its details and links. It scrolls to the work section by itself.",
     input_schema: {
       type: "object",
       properties: {
         project_id: {
           type: "string",
           enum: profile.projects.map((p) => p.id),
-          description: "The project to highlight.",
+          description: "The project to open.",
         },
       },
       required: ["project_id"],
@@ -38,17 +41,66 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
   {
     name: "book_meeting",
     description:
-      "Open the scheduling widget so the visitor can book a call or interview with the real Tanush. Use when they want to talk, hire, or schedule.",
+      "Open the booking calendar so the visitor can set up a call with the real Tanush. Use it only when the visitor asks to book, schedule or set up a call or meeting.",
     input_schema: { type: "object", properties: {} },
   },
   {
     name: "download_resume",
-    description: "Trigger a download of Tanush's resume PDF.",
+    description: "Start a download of Tanush's resume PDF. Use it only when the visitor asks for the resume or CV.",
     input_schema: { type: "object", properties: {} },
   },
 ];
 
+// One action for the browser to carry out. `label` is the line shown under the
+// reply in the chat, such as "Showing: Experience".
 export type ToolCall = {
   name: string;
   input: Record<string, unknown>;
+  label: string;
 };
+
+// Works out what a requested action will do. `label` is for the visitor and
+// `note` goes back to the model. Returns null when the request names a section
+// or project that does not exist.
+export function describeAction(
+  name: string,
+  input: Record<string, unknown>,
+  booking: Booking | null
+): { label: string; note: string } | null {
+  switch (name) {
+    case "navigate_to_section": {
+      const section = SECTIONS.find((s) => s.id === input.section);
+      if (!section) return null;
+      return {
+        label: `Showing: ${section.label}`,
+        note: `The page has scrolled to the "${section.label}" section. The visitor can see it now.`,
+      };
+    }
+    case "highlight_project": {
+      const project = profile.projects.find((p) => p.id === input.project_id);
+      if (!project) return null;
+      return {
+        label: `Opened: ${project.title}`,
+        note: `"${project.title}" is now open on the visitor's screen, with its summary, details, decision principle and links. Tell the story in your own words instead of reading the list out.`,
+      };
+    }
+    case "book_meeting":
+      if (booking?.mode === "calendar") {
+        return {
+          label: "Opened the booking calendar",
+          note: "The booking calendar is opening on the visitor's screen, where they can pick a time. If it does not appear, the Book a call button in the contact section opens it.",
+        };
+      }
+      return {
+        label: "Showing: Contact",
+        note: `There is no online calendar at the moment, so the contact section is on screen instead. Ask the visitor to email ${profile.email} with a few times that suit them, or to message on LinkedIn.`,
+      };
+    case "download_resume":
+      return {
+        label: "Resume downloaded",
+        note: "The resume PDF has started downloading in the visitor's browser.",
+      };
+    default:
+      return null;
+  }
+}

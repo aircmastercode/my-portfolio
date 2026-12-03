@@ -64,6 +64,59 @@ export function CloseIcon({ className }: P) {
   );
 }
 
+// A chevron for folding a panel down, or back up when `flipped`.
+export function MinimizeIcon({ flipped, className }: P & { flipped?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...line} strokeWidth={2.4}>
+      <path d={flipped ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
+    </svg>
+  );
+}
+
+export function SendIcon({ className }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...line} strokeWidth={2.2}>
+      <path d="M5 12h13M12 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+export function CalendarIcon({ className }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...line}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+export function MailIcon({ className }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...line}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M3.5 7.5l8.5 6 8.5-6" />
+    </svg>
+  );
+}
+
+export function ChatIcon({ className }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...line}>
+      <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+      <path d="M8 10h8M8 13.5h5" />
+    </svg>
+  );
+}
+
+export function LinkIcon({ className }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...line}>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" />
+    </svg>
+  );
+}
+
 // Shared outlines for the filled artwork below.
 const ink = { stroke: INK, strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const thin = { ...ink, strokeWidth: 2 } as const;

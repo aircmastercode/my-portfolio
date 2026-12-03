@@ -1,153 +1,151 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { profile, type Project } from "@/data/profile";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Reveal from "@/components/ui/Reveal";
+import InView from "@/components/site/InView";
+import SectionHead from "@/components/site/SectionHead";
+import { CloseIcon, ExternalIcon } from "@/components/site/icons";
 
+// Selected work: a card per project. A card opens the project in a dialog. The
+// hero's proof card and the AI twin open one too, by sending the
+// "agent:highlight-project" event with the project's id.
 export default function Projects() {
   const [active, setActive] = useState<Project | null>(null);
+  // The card button that opened the dialog, so focus can go back to it.
+  const opener = useRef<HTMLButtonElement | null>(null);
 
-  const openById = useCallback((id: string) => {
-    const p = profile.projects.find((x) => x.id === id);
-    if (p) setActive(p);
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const project = profile.projects.find((p) => p.id === (e as CustomEvent<string>).detail);
+      if (project) setActive(project);
+    };
+    const onClose = () => setActive(null);
+    window.addEventListener("agent:highlight-project", onOpen);
+    window.addEventListener("agent:close-project", onClose);
+    return () => {
+      window.removeEventListener("agent:highlight-project", onOpen);
+      window.removeEventListener("agent:close-project", onClose);
+    };
   }, []);
 
-  useEffect(() => {
-    const onHighlight = (e: Event) => openById((e as CustomEvent).detail);
-    window.addEventListener("agent:highlight-project", onHighlight);
-    return () => window.removeEventListener("agent:highlight-project", onHighlight);
-  }, [openById]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setActive(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  const close = useCallback(() => {
+    setActive(null);
+    opener.current?.focus();
+    opener.current = null;
   }, []);
 
   return (
-    <section id="projects" className="mx-auto max-w-6xl px-6 py-28">
-      <SectionHeading
-        index="05"
-        title="Selected work"
-        subtitle="Each one ends with a decision principle — because the decision is what matters most."
-      />
+    <InView as="section" id="projects" className="sec">
+      <div className="wrap">
+        <SectionHead
+          index="05"
+          label="Selected work"
+          title="Selected"
+          marked="work."
+          sub="Each one ends with a decision principle, because the decision is what matters most."
+        />
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        {profile.projects.map((p, i) => (
-          <Reveal key={p.id} delay={i * 80}>
-            <button
-              onClick={() => setActive(p)}
-              className="glass-card group flex h-full w-full flex-col p-6 text-left"
-            >
-              <div className="flex items-center justify-between">
-                <span className="rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-1 font-mono text-[11px] text-[var(--accent)]">
-                  {p.badge}
-                </span>
-                <span className="font-mono text-xs text-muted">{p.period}</span>
+        <div className="work-grid">
+          {profile.projects.map((project) => (
+            <article key={project.id} className="card work lift rv">
+              <div className="work-top">
+                <span className="chip">{project.badge}</span>
+                <span className="work-when">{project.period}</span>
               </div>
-
-              <h3 className="font-display mt-5 text-2xl font-semibold leading-tight transition-colors group-hover:text-[var(--accent)]">
-                {p.title}
+              <h3>
+                {/* The button's click area is stretched over the whole card. */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    opener.current = e.currentTarget;
+                    setActive(project);
+                  }}
+                >
+                  {project.title}
+                </button>
               </h3>
-              <p className="mt-3 flex-1 text-sm leading-relaxed text-muted">{p.summary}</p>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                {p.stack.slice(0, 4).map((s) => (
-                  <span key={s} className="font-mono text-[11px] text-muted/80">
-                    {s}
-                  </span>
-                ))}
-              </div>
-
-              <span className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-[var(--accent)]">
-                Explore
-                <span className="transition-transform group-hover:translate-x-1">→</span>
+              <p className="work-sum">{project.summary}</p>
+              <p className="work-stack">{project.stack.slice(0, 4).join(" · ")}</p>
+              <span className="text-link" aria-hidden>
+                Open project <span>&rarr;</span>
               </span>
-            </button>
-          </Reveal>
-        ))}
+            </article>
+          ))}
+        </div>
       </div>
 
-      {active && <ProjectModal project={active} onClose={() => setActive(null)} />}
-    </section>
+      {active && <ProjectDialog project={active} onClose={close} />}
+    </InView>
   );
 }
 
-function ProjectModal({ project, onClose }: { project: Project; onClose: () => void }) {
+// The dialog is not modal: the AI twin's panel stays usable beside it. Escape,
+// the close button and a click outside all close it.
+function ProjectDialog({ project, onClose }: { project: Project; onClose: () => void }) {
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    // Focus moves into the dialog, unless the visitor is in the AI twin's chat,
+    // where taking the cursor away would interrupt their typing.
+    if (!document.activeElement?.closest(".twin")) closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-      onClick={onClose}
-    >
-      {/* A long project scrolls inside the dialog. overscroll-contain keeps the
-          page behind it still once the dialog reaches its end. */}
-      <div
-        role="dialog"
-        aria-label={project.title}
-        className="glass relative max-h-[88svh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl border border-line p-7 pb-10 sm:rounded-3xl sm:pb-7"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
-        >
-          ✕
-        </button>
-
-        <div className="flex flex-wrap items-center gap-3 pr-12">
-          <span className="rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-1 font-mono text-[11px] text-[var(--accent)]">
-            {project.badge}
-          </span>
-          <span className="font-mono text-xs text-muted">{project.period}</span>
-        </div>
-        <h3 className="font-display mt-4 text-3xl font-bold">{project.title}</h3>
-        <p className="mt-3 text-muted">{project.summary}</p>
-
-        <ul className="mt-6 space-y-3">
-          {project.bullets.map((b, i) => (
-            <li key={i} className="flex gap-3 text-sm leading-relaxed text-fg/85">
-              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--accent-2)]" />
-              <span>{b}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-6 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent)]/5 p-4">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--accent-2)]">
-            Decision principle
-          </p>
-          <p className="font-display mt-2 text-lg italic">“{project.principle}”</p>
+    <div className="pm" onClick={onClose}>
+      <div className="pm-card" role="dialog" aria-labelledby="pm-title" onClick={(e) => e.stopPropagation()}>
+        <div className="pm-top">
+          <span className="chip">{project.badge}</span>
+          <span className="work-when">{project.period}</span>
+          <button ref={closeButton} type="button" className="pm-x" aria-label="Close" onClick={onClose}>
+            <CloseIcon />
+          </button>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-2">
-          {project.stack.map((s) => (
-            <span
-              key={s}
-              className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted"
-            >
-              {s}
-            </span>
-          ))}
-        </div>
+        <div className="pm-body">
+          <h3 id="pm-title">{project.title}</h3>
+          <p className="pm-sum">{project.summary}</p>
 
-        {project.links.length > 0 && (
-          <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-6">
-            {project.links.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-medium text-fg transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-              >
-                {link.label}
-                <span aria-hidden>↗</span>
-              </a>
+          <ul className="dots">
+            {project.bullets.map((text) => (
+              <li key={text.slice(0, 32)}>{text}</li>
             ))}
+          </ul>
+
+          <div className="pm-rule">
+            <span className="eb">Decision principle</span>
+            <p>{project.principle}</p>
           </div>
-        )}
+
+          <ul className="chips" aria-label="Tools used">
+            {project.stack.map((tool) => (
+              <li key={tool} className="chip is-quiet">
+                {tool}
+              </li>
+            ))}
+          </ul>
+
+          {project.links.length > 0 && (
+            <div className="pm-links">
+              {project.links.map((link) => (
+                <a
+                  key={link.href}
+                  className="btn btn-paper btn-sm"
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {link.label}
+                  <ExternalIcon />
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

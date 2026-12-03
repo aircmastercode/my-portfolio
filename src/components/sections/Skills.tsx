@@ -1,42 +1,29 @@
 import { profile } from "@/data/profile";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Reveal from "@/components/ui/Reveal";
+import InView from "@/components/site/InView";
+import SectionHead from "@/components/site/SectionHead";
 
+// Toolkit: the skills, grouped by where they sit in the stack.
 export default function Skills() {
-  const marquee = [...profile.skills.flatMap((s) => s.items)];
   return (
-    <section id="skills" className="py-28">
-      <div className="mx-auto max-w-6xl px-6">
-        <SectionHeading index="06" title="The toolkit" />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {profile.skills.map((group, i) => (
-            <Reveal key={group.group} delay={i * 70}>
-              <div className="hover-lift h-full rounded-3xl border border-line bg-bg-elev/40 p-6">
-                <p className="font-mono text-xs uppercase tracking-widest text-[var(--accent)]">
-                  {group.group}
-                </p>
-                <ul className="mt-4 space-y-2">
-                  {group.items.map((it) => (
-                    <li key={it} className="text-sm text-fg/80">
-                      {it}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </div>
+    <InView as="section" id="skills" className="sec is-band">
+      <div className="wrap">
+        <SectionHead index="06" label="Toolkit" title="The" marked="toolkit." />
 
-      <div className="mt-16 overflow-hidden border-y border-line py-5">
-        <div className="marquee-track">
-          {[...marquee, ...marquee].map((s, i) => (
-            <span key={i} className="font-display mx-6 text-xl font-medium text-muted/60">
-              {s}
-            </span>
+        <div className="kit">
+          {profile.skills.map((group) => (
+            <div key={group.group} className="card kit-card rv">
+              <h3 className="eb">{group.group}</h3>
+              <ul className="chips">
+                {group.items.map((item) => (
+                  <li key={item} className="chip">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
       </div>
-    </section>
+    </InView>
   );
 }

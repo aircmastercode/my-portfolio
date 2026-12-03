@@ -1,14 +1,7 @@
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/lib/redis";
 
 const UNIQUE_SET = "portfolio:visitor-ids";
 const TOTAL_VIEWS = "portfolio:page-views";
-
-function getRedis(): Redis | null {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  return new Redis({ url, token });
-}
 
 export function isVisitorStoreConfigured(): boolean {
   return getRedis() !== null;

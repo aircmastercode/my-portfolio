@@ -1,0 +1,157 @@
+/* ══════════════════════════ Design tokens ══════════════════════════
+   The idea behind the look is "measured, not claimed": warm graph paper, ink
+   outlines, measuring-tape yellow for anything highlighted, a mono face for
+   labels and numbers. Cards get a 2px ink border and a hard offset shadow. */
+:root {
+  --paper: #faf8f3;
+  --paper-2: #f3f0e8; /* the band behind every second section */
+  --card: #ffffff;
+  --rule: #e3ded2;
+  --ink: #151515;
+  --ink-2: #47443e;
+  --mute: #6b675e;
+
+  --tape: #ffd23f; /* highlighter and measuring tape */
+  --flag: #ff5a1f; /* stamp ink and small live marks */
+  --ok: #12a36d; /* "checked" ticks */
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --wrap: 1240px;
+  --pad: clamp(20px, 4vw, 56px);
+  --nav-h: 68px;
+
+  --f-display: var(--font-bricolage), system-ui, sans-serif;
+  --f-ui: var(--font-geist), system-ui, sans-serif;
+  --f-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Borders default to the hairline colour. The rule sits in the base layer so a
+   Tailwind border-colour class on an element still wins over it. */
+@layer base {
+  * {
+    border-color: var(--rule);
+  }
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-h) + 12px);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-ui);
+  font-size: 17px;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--tape);
+  color: var(--ink);
+}
+
+.wrap {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+
+/* Small mono label above a heading. */
+.eb {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+/* A swipe of highlighter behind the words that matter. In a section heading
+   and in the hero it draws itself from left to right. */
+.hl {
+  background: linear-gradient(var(--tape), var(--tape)) 0 82% / 100% 46% no-repeat;
+  padding: 0 0.08em;
+  margin: 0 -0.08em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Fade-and-rise on load, delayed by --d. */
+.rise {
+  animation: fade-rise 0.9s var(--ease) both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ══════════════════════════ Buttons ══════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 22px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.btn-ink {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 4px 4px 0 var(--tape);
+}
+.btn-paper {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.btn:hover {
+  transform: translate(-2px, -2px);
+}
+.btn-ink:hover {
+  box-shadow: 6px 6px 0 var(--tape);
+}
+.btn-paper:hover {
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 transparent;
+}
+.btn-sm {
+  height: 42px;
+  padding: 0 16px;
+  font-size: 14.5px;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--tape);
+}
+.btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Keyboard focus: an ink ring. The dark footer and the nav over it switch the
+   ring to yellow, where ink would not show. */
+:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 3px;
+}
+.site-foot :focus-visible,
+.site-nav.is-dark :focus-visible {
+  outline-color: var(--tape);
+}

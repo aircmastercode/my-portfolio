@@ -1,73 +1,43 @@
-"use client";
-
-import SectionHeading from "@/components/ui/SectionHeading";
-import Reveal from "@/components/ui/Reveal";
-import { ActivityGridClient } from "@/components/ui/ActivityGrid";
 import { profile } from "@/data/profile";
+import InView from "@/components/site/InView";
+import SectionHead from "@/components/site/SectionHead";
+import { ActivityGridClient } from "@/components/ui/ActivityGrid";
+import { ExternalIcon } from "@/components/site/icons";
 
+// Coding activity: a year of public contributions on one grid. A platform with
+// no handle in the profile is left out everywhere.
 export default function Activity() {
   const { github, leetcode, codeforces } = profile.codingPlatforms;
+  const platforms = [
+    { label: "GitHub", handle: github, href: `https://github.com/${github}` },
+    { label: "LeetCode", handle: leetcode, href: `https://leetcode.com/u/${leetcode}` },
+    { label: "Codeforces", handle: codeforces, href: `https://codeforces.com/profile/${codeforces}` },
+  ].filter((p) => p.handle);
+  const names = new Intl.ListFormat("en-GB", { type: "conjunction" }).format(platforms.map((p) => p.label));
 
   return (
-    <section id="activity" className="mx-auto max-w-6xl px-6 py-28">
-      <SectionHeading
-        index="07"
-        title="Coding activity"
-        subtitle={
-          codeforces
-            ? "A year of public activity on GitHub, LeetCode and Codeforces — one grid, color-coded by platform. Internship work lives in private repositories, so it does not show here."
-            : "A year of public activity on GitHub and LeetCode — one grid, color-coded by platform. Internship work lives in private repositories, so it does not show here."
-        }
-      />
+    <InView as="section" id="activity" className="sec">
+      <div className="wrap">
+        <SectionHead
+          index="07"
+          label="Coding activity"
+          title="Coding"
+          marked="activity."
+          sub={`A year of public activity on ${names}, on one grid, colour-coded by platform. Internship work lives in private repositories, so it does not show here.`}
+        />
 
-      <Reveal>
-        <div className="glass-card p-6 sm:p-8">
-          <div className="mb-6 flex flex-wrap gap-4 text-sm text-muted">
-            <PlatformLink
-              label="GitHub"
-              handle={github}
-              href={`https://github.com/${github}`}
-            />
-            <PlatformLink
-              label="LeetCode"
-              handle={leetcode}
-              href={`https://leetcode.com/u/${leetcode}`}
-            />
-            {codeforces && (
-              <PlatformLink
-                label="Codeforces"
-                handle={codeforces}
-                href={`https://codeforces.com/profile/${codeforces}`}
-              />
-            )}
+        <div className="card act-card rv">
+          <div className="chips">
+            {platforms.map((p) => (
+              <a key={p.label} className="chip" href={p.href} target="_blank" rel="noopener noreferrer">
+                {p.label} <b>@{p.handle}</b>
+                <ExternalIcon />
+              </a>
+            ))}
           </div>
           <ActivityGridClient />
         </div>
-      </Reveal>
-    </section>
-  );
-}
-
-function PlatformLink({
-  label,
-  handle,
-  href,
-}: {
-  label: string;
-  handle: string;
-  href: string;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 transition-colors hover:border-[var(--accent)]"
-    >
-      <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
-        {label}
-      </span>
-      <span className="text-fg/90">@{handle}</span>
-    </a>
+      </div>
+    </InView>
   );
 }

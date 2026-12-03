@@ -1,50 +1,49 @@
 import { profile } from "@/data/profile";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Reveal from "@/components/ui/Reveal";
+import InView from "@/components/site/InView";
+import SectionHead from "@/components/site/SectionHead";
+import { ExternalIcon } from "@/components/site/icons";
 
+// Writing: the published articles, then the short list of achievements.
 export default function Writing() {
   return (
-    <section id="writing" className="mx-auto max-w-6xl px-6 py-28">
-      <SectionHeading
-        index="08"
-        title="I write about the trade-offs"
-        subtitle="Long-form engineering essays, with companion video and podcast walkthroughs."
-      />
-      <div className="grid gap-5 sm:grid-cols-2">
-        {profile.writing.map((w, i) => (
-          <Reveal key={w.title} delay={i * 80}>
+    <InView as="section" id="writing" className="sec is-band">
+      <div className="wrap">
+        <SectionHead
+          index="08"
+          label="Writing"
+          title="I write about the"
+          marked="trade-offs."
+          sub="Long-form engineering essays on Medium. The inventory agent also has a video and a podcast walkthrough."
+        />
+
+        <div className="posts">
+          {profile.writing.map((post) => (
             <a
-              href={w.href}
+              key={post.title}
+              className="card post lift rv"
+              href={post.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover-lift group block h-full rounded-3xl border border-line bg-bg-elev/40 p-6"
             >
-              <span className="font-mono text-[11px] text-[var(--accent-2)]">{w.tag}</span>
-              <h3 className="font-display mt-3 text-xl font-semibold transition-colors group-hover:text-[var(--accent)]">
-                {w.title}
-              </h3>
-              <p className="mt-3 text-sm text-muted">{w.blurb}</p>
-              <span className="mt-5 inline-flex items-center gap-1 text-sm text-[var(--accent)]">
-                Read on Medium
-                <span className="transition-transform group-hover:translate-x-1">↗</span>
+              <span className="chip">{post.tag}</span>
+              <h3>{post.title}</h3>
+              <p>{post.blurb}</p>
+              <span className="text-link">
+                Read on Medium <ExternalIcon />
               </span>
             </a>
-          </Reveal>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      <Reveal delay={120} className="mt-12">
-        <div className="flex flex-wrap items-center gap-4 rounded-3xl border border-line bg-bg-elev/40 p-6">
-          <p className="font-display text-lg font-semibold">Achievements</p>
-          <ul className="flex flex-1 flex-wrap gap-x-6 gap-y-2">
-            {profile.achievements.map((a) => (
-              <li key={a} className="text-sm text-muted">
-                · {a}
-              </li>
+        <div className="card wins rv">
+          <h3 className="eb">Achievements</h3>
+          <ul className="dots">
+            {profile.achievements.map((text) => (
+              <li key={text.slice(0, 32)}>{text}</li>
             ))}
           </ul>
         </div>
-      </Reveal>
-    </section>
+      </div>
+    </InView>
   );
 }

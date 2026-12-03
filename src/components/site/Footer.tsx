@@ -1,4 +1,5 @@
 import { profile } from "@/data/profile";
+import type { Booking } from "@/lib/booking";
 import { CHAPTERS } from "@/lib/site";
 import Brand from "@/components/site/Brand";
 import FooterName from "@/components/site/FooterName";
@@ -8,8 +9,9 @@ import { ExternalIcon } from "@/components/site/icons";
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 // The dark foot of the page: who this is, where everything lives, the name set
-// very large, and a last line with the copyright and a way back up.
-export default function Footer() {
+// very large, and a last line with the copyright and a way back up. The
+// booking link is only shown while the calendar exists.
+export default function Footer({ booking }: { booking: Booking }) {
   const f = profile.footer;
   const elsewhere = [
     { label: "LinkedIn", href: profile.socials.linkedin },
@@ -51,10 +53,12 @@ export default function Footer() {
             <b>Get in touch</b>
             <p>{f.contact}</p>
             <a href={`mailto:${profile.email}`}>{profile.email}</a>
-            <a href={`https://cal.com/${profile.calLink}`} {...external}>
-              Book a call
-              <ExternalIcon className="ex" />
-            </a>
+            {booking.mode === "calendar" && (
+              <a href={booking.url} {...external}>
+                Book a call
+                <ExternalIcon className="ex" />
+              </a>
+            )}
             <a href={profile.resumeUrl} download="Tanush-Singhal-Resume.pdf">
               Download resume
             </a>

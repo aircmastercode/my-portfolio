@@ -1,142 +1,140 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
-import { buildSystemPrompt, screenInput } from "@/lib/knowledge";
-import { AGENT_TOOLS, type ToolCall } from "@/lib/tools";
+import { buildSystemPrompt, looksLikeOverride } from "@/lib/knowledge";
+import { AGENT_TOOLS, describeAction, type ToolCall } from "@/lib/tools";
+import { checkLimits } from "@/lib/limits";
+import { getBooking } from "@/lib/booking";
+import { profile } from "@/data/profile";
 
 export const runtime = "nodejs";
 
-// ── Guardrails: lightweight in-memory limits ──────────────────────────────
-// NOTE: in-memory state resets on cold start. For production on Cloudflare,
-// back these with Workers KV / Durable Objects. The daily cap is the hard
-// wallet-protection kill-switch.
+// The AI twin's chat endpoint. The browser sends the conversation so far and
+// gets back `{ text, toolCalls }`: the reply, and the page actions to carry out.
+
 const MODEL = "claude-haiku-4-5";
-const MAX_TOKENS = 400;
-const RATE_LIMIT_PER_MIN = Number(process.env.RATE_LIMIT_PER_MIN || 12);
-const DAILY_REQUEST_CAP = Number(process.env.DAILY_REQUEST_CAP || 1500);
-const MAX_HISTORY = 16;
+const MAX_TOKENS = 500; // per model call
+// One visitor message can take a few model calls: the model asks for an
+// action, is told what the visitor now sees, and then finishes its reply.
+const MAX_MODEL_CALLS = 3;
+const MAX_HISTORY = 16; // messages kept from the conversation
+const MAX_MESSAGE_CHARS = 2000;
 
-const ipHits = new Map<string, number[]>();
-let dayKey = new Date().toISOString().slice(0, 10);
-let dayCount = 0;
+const REDIRECT = `I'm here to tell you about ${profile.name.split(" ")[0]}'s work. Ask me about a project, an internship, or how to get in touch.`;
 
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const windowStart = now - 60_000;
-  const hits = (ipHits.get(ip) || []).filter((t) => t > windowStart);
-  hits.push(now);
-  ipHits.set(ip, hits);
-  return hits.length > RATE_LIMIT_PER_MIN;
-}
+type ChatMessage = { role: "user" | "assistant"; content: string };
 
-function overDailyCap(): boolean {
-  const today = new Date().toISOString().slice(0, 10);
-  if (today !== dayKey) {
-    dayKey = today;
-    dayCount = 0;
+const say = (text: string, status = 200) => NextResponse.json({ text, toolCalls: [] }, { status });
+
+// Keeps only well-formed messages, caps their length, and makes the list start
+// with the visitor, as the model's API expects. That drops the greeting the
+// panel shows first; the system prompt tells the model it was already said.
+function cleanHistory(input: unknown): ChatMessage[] {
+  if (!Array.isArray(input)) return [];
+  const messages: ChatMessage[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== "object") continue;
+    const { role, content } = item as { role?: unknown; content?: unknown };
+    if ((role !== "user" && role !== "assistant") || typeof content !== "string") continue;
+    const text = content.trim().slice(0, MAX_MESSAGE_CHARS);
+    if (text) messages.push({ role, content: text });
   }
-  dayCount += 1;
-  return dayCount > DAILY_REQUEST_CAP;
+  const recent = messages.slice(-MAX_HISTORY);
+  const firstFromVisitor = recent.findIndex((m) => m.role === "user");
+  return firstFromVisitor < 0 ? [] : recent.slice(firstFromVisitor);
 }
 
-type ClientMessage = { role: "user" | "assistant"; content: string };
+// A reply that ran out of room is cut back to its last complete sentence.
+function endCleanly(text: string): string {
+  const whole = text.match(/^[\s\S]*[.!?](?=\s|$)/)?.[0];
+  return whole && whole.length > text.length * 0.5 ? whole : `${text}…`;
+}
 
 export async function POST(req: NextRequest) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return NextResponse.json(
-      {
-        text: "The AI agent isn't configured yet — add an ANTHROPIC_API_KEY to enable me. In the meantime, explore the site or reach out via the contact section!",
-        toolCalls: [],
-        configured: false,
-      },
-      { status: 200 }
-    );
+    return say("My AI twin is offline at the moment. The contact section has my email and LinkedIn.");
   }
 
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "anon";
-
-  if (rateLimited(ip)) {
-    return NextResponse.json(
-      { text: "You're sending messages a little fast — give me a second to catch up!", toolCalls: [] },
-      { status: 429 }
-    );
-  }
-
-  if (overDailyCap()) {
-    return NextResponse.json(
-      {
-        text: "I'm taking a quick break to keep things running smoothly. Please use the contact section to reach Tanush directly!",
-        toolCalls: [],
-      },
-      { status: 200 }
-    );
-  }
-
-  let body: { messages?: ClientMessage[] };
+  let body: { messages?: unknown };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
 
-  const history = (body.messages || []).slice(-MAX_HISTORY);
+  const history = cleanHistory(body.messages);
   const last = history[history.length - 1];
-  if (!last || last.role !== "user" || !last.content?.trim()) {
+  if (!last || last.role !== "user") {
     return NextResponse.json({ error: "no_user_message" }, { status: 400 });
   }
 
-  const screen = screenInput(last.content);
-  if (!screen.ok) {
-    return NextResponse.json(
-      {
-        text: "I'm here to tell you about Tanush's work — happy to dig into any of his projects or set up a chat with him. What would you like to know?",
-        toolCalls: [],
-      },
-      { status: 200 }
-    );
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "anon";
+  const limit = await checkLimits(ip);
+  if (limit === "too_fast") {
+    return say("You're sending messages a little fast. Give me a few seconds to catch up.", 429);
   }
+  if (limit === "daily_cap") {
+    return say(`I've answered a lot of questions today and need a rest. You can reach me directly at ${profile.email}.`);
+  }
+
+  if (last.content.length >= MAX_MESSAGE_CHARS) {
+    return say("That message is too long for me to take in. Could you ask it in a few sentences?");
+  }
+  if (looksLikeOverride(last.content)) return say(REDIRECT);
 
   const anthropic = new Anthropic({ apiKey });
+  const messages: Anthropic.MessageParam[] = history.map((m) => ({ role: m.role, content: m.content }));
+  const said: string[] = [];
+  const toolCalls: ToolCall[] = [];
+  let ranOutOfRoom = false;
 
   try {
-    const response = await anthropic.messages.create({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      system: [
-        {
-          type: "text",
-          text: buildSystemPrompt(),
-          cache_control: { type: "ephemeral" },
-        },
-      ],
-      tools: AGENT_TOOLS,
-      messages: history.map((m) => ({ role: m.role, content: m.content })),
-    });
+    for (let call = 0; call < MAX_MODEL_CALLS; call++) {
+      const response = await anthropic.messages.create({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        // The prompt is the same for every visitor, so it is cached.
+        system: [{ type: "text", text: buildSystemPrompt(), cache_control: { type: "ephemeral" } }],
+        tools: AGENT_TOOLS,
+        messages,
+      });
 
-    let text = "";
-    const toolCalls: ToolCall[] = [];
-    for (const block of response.content) {
-      if (block.type === "text") text += block.text;
-      else if (block.type === "tool_use")
-        toolCalls.push({ name: block.name, input: (block.input as Record<string, unknown>) || {} });
+      const requests: Anthropic.ToolUseBlock[] = [];
+      for (const block of response.content) {
+        if (block.type === "text" && block.text.trim()) said.push(block.text.trim());
+        else if (block.type === "tool_use") requests.push(block);
+      }
+      ranOutOfRoom = response.stop_reason === "max_tokens";
+      if (response.stop_reason !== "tool_use" || requests.length === 0) break;
+
+      // Record each action for the browser, and tell the model what it did so
+      // the next call can finish the reply in words.
+      const booking = requests.some((r) => r.name === "book_meeting") ? await getBooking() : null;
+      const results: Anthropic.ToolResultBlockParam[] = requests.map((request) => {
+        const input = (request.input ?? {}) as Record<string, unknown>;
+        const action = describeAction(request.name, input, booking);
+        // An action asked for twice in one reply is carried out once.
+        const repeated = toolCalls.some((done) => done.label === action?.label);
+        if (action && !repeated) toolCalls.push({ name: request.name, input, label: action.label });
+        return {
+          type: "tool_result",
+          tool_use_id: request.id,
+          content: action ? action.note : "That section or project does not exist on this page.",
+          is_error: !action,
+        };
+      });
+      messages.push({ role: "assistant", content: response.content }, { role: "user", content: results });
     }
-
-    if (!text.trim() && toolCalls.length > 0) {
-      text = "Sure — let me show you.";
-    }
-
-    return NextResponse.json({ text: text.trim(), toolCalls });
   } catch (err) {
-    console.error("Anthropic error:", err);
-    return NextResponse.json(
-      {
-        text: "I hit a snag reaching my brain just now. Try again in a moment, or explore the site directly!",
-        toolCalls: [],
-      },
-      { status: 200 }
-    );
+    console.error("AI twin: the model call failed:", err);
+    return say("Something went wrong on my side just now. Try again in a moment, or look around the page.");
   }
+
+  // The prompt asks for plain text. If bold markers slip through, drop them.
+  let text = said.join("\n\n").replace(/\*\*(.+?)\*\*/g, "$1");
+  if (ranOutOfRoom && text) text = endCleanly(text);
+  if (!text) text = toolCalls.length ? "Here you go. It's on your screen now." : REDIRECT;
+
+  return NextResponse.json({ text, toolCalls });
 }

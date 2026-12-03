@@ -218,6 +218,9 @@ export const profile = {
   email: "its.tanush.hq@gmail.com",
   phone: "+91-9650350920",
   resumeUrl: "/resume.pdf",
+  // The Cal.com page that "Book a call" opens, written as "username/event".
+  // The site checks that this page exists and uses an email draft while it
+  // does not, so the button never opens a dead page. See `src/lib/booking.ts`.
   calLink: process.env.NEXT_PUBLIC_CAL_LINK || "tanushsinghal/30min",
   socials: {
     linkedin: "https://www.linkedin.com/in/tanushsinghal/",
@@ -248,7 +251,7 @@ export const profile = {
     eyebrow: "Tanush Singhal · Backend & AI Engineer",
     lines: ["Build it.", "Prove it worked."],
     last: { plain: "With", marked: "real numbers." },
-    lede: "I'm Tanush Singhal, a backend and AI engineer in my final year at BITS Pilani. Three internships, a first-place hackathon win, and an AI twin on this page that answers out loud.",
+    lede: "I'm Tanush Singhal, a backend and AI engineer in my final year at BITS Pilani. Three internships, a first-place hackathon win, and an AI twin on this page that answers questions about all of it.",
     // The card beside the headline steps through these. Each one opens the
     // project (or section) where the number comes from. `how` says how the
     // number was arrived at; `lead` is a qualifier shown before the value.
@@ -302,6 +305,23 @@ export const profile = {
         section: "activity",
       },
     ] as readonly Proof[],
+  },
+
+  // The AI twin: a text chat that answers as Tanush from the facts in this
+  // file. The system prompt quotes `greeting`, so the model does not greet twice.
+  twin: {
+    greeting:
+      "Hi, I'm Tanush's AI twin. I answer as him, using only his verified record. Ask me anything about my work, or ask for a tour of this page.",
+    // Starter questions, shown as buttons. Each one goes away once it is asked.
+    starters: [
+      "Give me a 20-second intro",
+      "Walk me through your best project",
+      "Give me a tour of this page",
+      "What are you building at Showpad?",
+      "Are you open to opportunities?",
+      "How do I set up a call?",
+    ],
+    note: "An AI answering as Tanush. It can be wrong, so check key details with him.",
   },
 
   // The moving measuring tape under the hero.
@@ -375,13 +395,14 @@ export const profile = {
     "Computer Science undergraduate at BITS Pilani and backend-leaning software engineer who delivers end-to-end. Three engineering internships — enterprise AI at Showpad, AI-agent tooling and benchmarking at Software Tree (USA), and a parcel management system at CRIS, the IT arm of Indian Railways — plus a 1st-place hackathon win out of 50+ teams. The focus: tested, reviewable code, then proof it worked with real numbers.",
 
   about: {
-    headline: "Closing the loop between building and measuring.",
+    title: { plain: "Closing the loop between building and", marked: "measuring." },
+    photo: { src: "/tanush.jpg", caption: "Off-duty · Himalayas" },
     paragraphs: [
       "A builder who finishes. In every project, the interesting part is the decisions — what to build, what to cut, and how to measure whether it moved the needle. Engineering is the unfair advantage; instrumentation is what stands out.",
       "Across three internships and a hackathon win: a Slack integration for an AI sales agent that runs as a platform service in two AWS regions, a 24/7 inventory-monitoring service, a 42-endpoint parcel system for railway stations, a serverless voice assistant, and a published benchmark study. Impact isn't claimed — it's counted, qualified, and written about in public.",
       "Currently an AI Engineering Intern at Showpad in Pune, carrying the Slack integration for the company's AI Field Seller Agent from a product brief to a platform service in production — with a pre-placement offer for a full-time role. Final-year Computer Science student at BITS Pilani.",
     ],
-    funFacts: [
+    knownFor: [
       "Rebuilt a service of about 17,000 lines as a platform in about a week, after one architecture review.",
       "Published a 20-run benchmark on the hidden cost of AI database access, limitations section included.",
       "Audited my own railway parcel system a year later — the proudest feature turned out to be the biggest bottleneck.",
@@ -548,10 +569,14 @@ export const profile = {
 
   // The "how I think" statement + decision principles (classic editorial pull-quotes).
   approach: {
-    manifesto:
-      "Ambiguous problems become shipped systems — across logistics, fintech, and AI.",
-    statement:
-      "Engineering is a series of decisions, not a pile of features. Build the smallest honest version, measure whether it worked, and let the number — not the aesthetics — make the call.",
+    // Written in pieces so the two marked words get the highlighter.
+    statement: [
+      { text: "Engineering is a series of " },
+      { text: "decisions", marked: true },
+      { text: ", not a pile of features. Build the smallest honest version, measure whether it worked, and let the " },
+      { text: "number", marked: true },
+      { text: " — not the aesthetics — make the call." },
+    ] as readonly { text: string; marked?: boolean }[],
     principles: [
       {
         quote: "Rules where you need vigilance, AI where you need judgment.",
@@ -713,18 +738,3 @@ export const profile = {
 } as const;
 
 export type Profile = typeof profile;
-
-// Section anchors the AI agent can navigate to.
-export const SECTION_IDS = [
-  "hero",
-  "about",
-  "experience",
-  "timeline",
-  "projects",
-  "skills",
-  "activity",
-  "writing",
-  "testimonials",
-  "contact",
-] as const;
-export type SectionId = (typeof SECTION_IDS)[number];

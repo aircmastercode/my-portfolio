@@ -15,10 +15,17 @@ import Writing from "@/components/sections/Writing";
 import Testimonials from "@/components/sections/Testimonials";
 import Contact from "@/components/sections/Contact";
 import AgentWidget from "@/components/agent/AgentWidget";
+import { getBooking } from "@/lib/booking";
+
+// The page is rebuilt at most every ten minutes. That is how often the check
+// behind "Book a call" is repeated (see `src/lib/booking.ts`).
+export const revalidate = 600;
 
 // The whole site is this one page. Section order here is the order on screen;
-// keep `SECTION_LABELS` in `src/lib/site.ts` in the same order.
-export default function Home() {
+// keep `SECTIONS` in `src/lib/site.ts` in the same order.
+export default async function Home() {
+  const booking = await getBooking();
+
   return (
     <>
       <Nav />
@@ -35,9 +42,9 @@ export default function Home() {
         <Activity />
         <Writing />
         <Testimonials />
-        <Contact />
+        <Contact booking={booking} />
       </main>
-      <Footer />
+      <Footer booking={booking} />
       <ReadBar />
       <AgentWidget />
     </>

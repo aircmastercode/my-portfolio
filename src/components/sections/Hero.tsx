@@ -54,7 +54,7 @@ export default function Hero() {
           </p>
           <div className="ctas rise" style={delay("0.4s")}>
             <AgentButton className="btn btn-ink">
-              Talk to my AI twin <span aria-hidden>&rarr;</span>
+              Ask my AI twin <span aria-hidden>&rarr;</span>
             </AgentButton>
             <a className="btn btn-paper" href={profile.resumeUrl} download="Tanush-Singhal-Resume.pdf">
               <DownloadIcon />

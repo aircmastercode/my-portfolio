@@ -1,305 +1,287 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useSpeech } from "@/components/agent/useSpeech";
-import { executeToolCalls } from "@/lib/agent-actions";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { profile } from "@/data/profile";
+import { changesScreen, executeToolCall, executeToolCalls } from "@/lib/agent-actions";
+import type { ToolCall } from "@/lib/tools";
+import { CloseIcon, MinimizeIcon, SendIcon } from "@/components/site/icons";
 
-type Msg = { role: "user" | "assistant"; content: string };
+// The AI twin: a text chat in a panel at the corner of the screen. It answers
+// from `/api/chat` and can act on the page (scroll to a section, open a
+// project, open the booking calendar, download the resume). Any button on the
+// page opens it by sending the "agent:open" event.
 
-const SUGGESTIONS = [
-  "Give me a 20-second intro",
-  "Walk me through your best project",
-  "Are you open to opportunities?",
-  "Book a quick call",
-];
+type Message = { role: "user" | "assistant"; content: string; actions?: ToolCall[] };
+
+const FIRST_NAME = profile.name.split(" ")[0];
+const GREETING: Message = { role: "assistant", content: profile.twin.greeting };
+const NEXT_STOP = "Next stop, please";
+
+// Below this width the panel covers most of the screen, so it folds down to
+// its header when the twin does something on the page.
+const isSmallScreen = () => window.matchMedia("(max-width: 1023px)").matches;
+
+const LINK = /(https?:\/\/[^\s<>"']+[^\s<>"'.,!?;:)\]])|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
+
+// A web address without its protocol, with the middle of a long one left out.
+function shortUrl(url: string): string {
+  const bare = url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+  return bare.length > 44 ? `${bare.slice(0, 30)}…${bare.slice(-10)}` : bare;
+}
+
+// The reply as text, with web and email addresses turned into links.
+function withLinks(text: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const match of text.matchAll(LINK)) {
+    const [whole, url, email] = match;
+    if (match.index > at) parts.push(text.slice(at, match.index));
+    parts.push(
+      url ? (
+        <a key={match.index} href={url} target="_blank" rel="noopener noreferrer">
+          {shortUrl(url)}
+        </a>
+      ) : (
+        <a key={match.index} href={`mailto:${email}`}>
+          {email}
+        </a>
+      )
+    );
+    at = match.index + whole.length;
+  }
+  if (at < text.length) parts.push(text.slice(at));
+  return parts;
+}
 
 export default function AgentWidget() {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const [mini, setMini] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([GREETING]);
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
-  const [voiceOn, setVoiceOn] = useState(true);
-  const [greeted, setGreeted] = useState(false);
 
-  const { listening, speaking, interim, sttSupported, startListening, stopListening, speak, stopSpeaking } =
-    useSpeech();
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const scrollDown = useCallback(() => {
-    requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-    });
-  }, []);
-
-  const send = useCallback(
-    async (text: string) => {
-      const clean = text.trim();
-      if (!clean || thinking) return;
-      stopSpeaking();
-      const next: Msg[] = [...messages, { role: "user", content: clean }];
-      setMessages(next);
-      setInput("");
-      setThinking(true);
-      scrollDown();
-      try {
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: next }),
-        });
-        const data = await res.json();
-        const reply: string = data.text || "Sorry, I didn't catch that.";
-        setMessages((m) => [...m, { role: "assistant", content: reply }]);
-        if (Array.isArray(data.toolCalls) && data.toolCalls.length) executeToolCalls(data.toolCalls);
-        if (voiceOn) speak(reply);
-      } catch {
-        setMessages((m) => [
-          ...m,
-          { role: "assistant", content: "I hit a network snag — try again in a moment." },
-        ]);
-      } finally {
-        setThinking(false);
-        scrollDown();
-      }
-    },
-    [messages, thinking, voiceOn, speak, stopSpeaking, scrollDown]
-  );
-
-  // Any button on the page can open the panel by sending "agent:open".
+  // Any button on the page opens the panel by sending "agent:open".
   useEffect(() => {
-    const onOpen = () => setOpen(true);
+    const onOpen = () => {
+      setOpen(true);
+      setMini(false);
+    };
     window.addEventListener("agent:open", onOpen);
     return () => window.removeEventListener("agent:open", onOpen);
   }, []);
 
-  // Closing also stops the voice and the microphone.
-  const close = useCallback(() => {
-    stopSpeaking();
-    stopListening();
-    setOpen(false);
-  }, [stopSpeaking, stopListening]);
-
-  // Let the page know, so the floating bar can step aside. Escape closes.
+  // Tell the page whether the panel is open, so the reading bar can step aside
+  // and a project dialog can make room for it.
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("agent:state", { detail: open }));
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+    const root = document.documentElement;
+    if (open) root.dataset.twin = mini ? "mini" : "open";
+    else delete root.dataset.twin;
+  }, [open, mini]);
+
+  // On a desktop, put the cursor in the box. On a touch screen that would
+  // bring up the keyboard over the conversation, so leave it.
+  useEffect(() => {
+    if (open && !mini && window.matchMedia("(pointer: fine)").matches) inputRef.current?.focus();
+  }, [open, mini]);
+
+  // Keep the panel above the on-screen keyboard on phones.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const panel = panelRef.current;
+    if (!open || !viewport || !panel) return;
+    const place = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      panel.style.setProperty("--kb", `${Math.round(covered)}px`);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, close]);
+    place();
+    viewport.addEventListener("resize", place);
+    viewport.addEventListener("scroll", place);
+    return () => {
+      viewport.removeEventListener("resize", place);
+      viewport.removeEventListener("scroll", place);
+    };
+  }, [open]);
 
+  // Follow the conversation to its newest line.
   useEffect(() => {
-    if (open && !greeted) {
-      setGreeted(true);
-      const greeting = `Hey, I'm ${profile.name}'s AI twin. Ask me anything about his work, or say "give me a tour" and I'll walk you through it.`;
-      setMessages([{ role: "assistant", content: greeting }]);
-      if (voiceOn) speak(greeting);
-    }
-  }, [open, greeted, voiceOn, speak]);
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages, thinking, mini]);
 
-  useEffect(() => {
-    if (open) scrollDown();
-  }, [messages, thinking, open, scrollDown]);
+  // Carries out the twin's actions. On a small screen the panel folds down
+  // first, so the visitor can see what happened.
+  const act = useCallback((actions: readonly ToolCall[]) => {
+    if (actions.length === 0) return;
+    if (isSmallScreen() && actions.some(changesScreen)) setMini(true);
+    if (actions.length === 1) executeToolCall(actions[0]);
+    else executeToolCalls(actions);
+  }, []);
 
-  const toggleMic = () => {
-    if (listening) {
-      stopListening();
-    } else {
-      startListening((finalText) => send(finalText));
-    }
-  };
+  const send = useCallback(
+    async (text: string) => {
+      const question = text.trim();
+      if (!question || thinking) return;
+      const conversation: Message[] = [...messages, { role: "user", content: question }];
+      setMessages(conversation);
+      setInput("");
+      setThinking(true);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: conversation.map(({ role, content }) => ({ role, content })) }),
+        });
+        const data: { text?: string; toolCalls?: ToolCall[] } = await res.json();
+        const actions = Array.isArray(data.toolCalls) ? data.toolCalls : [];
+        setMessages((m) => [
+          ...m,
+          { role: "assistant", content: data.text || "I didn't catch that. Could you ask it another way?", actions },
+        ]);
+        act(actions);
+      } catch {
+        setMessages((m) => [
+          ...m,
+          { role: "assistant", content: "I couldn't reach the server just now. Try again in a moment." },
+        ]);
+      } finally {
+        setThinking(false);
+      }
+    },
+    [messages, thinking, act]
+  );
 
-  const toggleVoice = () => {
-    if (voiceOn) stopSpeaking();
-    setVoiceOn((v) => !v);
-  };
+  // Follow-up buttons under the newest reply: the starter questions not asked
+  // yet, and "next stop" while a tour is under way.
+  const asked = new Set(messages.filter((m) => m.role === "user").map((m) => m.content));
+  const last = messages[messages.length - 1];
+  const onTour =
+    last.role === "assistant" &&
+    Boolean(last.actions?.some((a) => a.name === "navigate_to_section")) &&
+    [...asked].some((q) => /\btour\b/i.test(q) || q === NEXT_STOP);
+  const suggestions = [
+    ...(onTour ? [NEXT_STOP] : []),
+    ...profile.twin.starters.filter((q) => !asked.has(q)),
+  ].slice(0, messages.length === 1 ? 4 : 3);
+
+  const lastAction = [...messages].reverse().find((m) => m.actions?.length)?.actions?.at(-1);
+  // Folded down, the panel still shows the start of the newest reply.
+  const peek = mini && last.role === "assistant" && messages.length > 1 ? last.content : "";
 
   return (
-    <>
-      {/* Panel. It is opened from the nav, the hero and the floating bar. */}
-      <div
-        role="dialog"
-        aria-label={`${profile.name}'s AI twin`}
-        inert={!open}
-        className={`fixed bottom-5 right-5 z-[70] flex w-[calc(100vw-2.5rem)] max-w-[380px] flex-col overflow-hidden rounded-3xl border-2 border-[var(--ink)] bg-white shadow-[6px_6px_0_var(--ink)] transition-all duration-300 sm:w-[380px] ${
-          open ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
-        }`}
-        style={{ height: "min(560px, 78svh)" }}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--tape)] font-display text-sm font-bold text-[var(--ink)]">
-              {profile.initials}
-              <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-[var(--ok)]" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold leading-tight">{profile.name}&apos;s AI twin</p>
-              <p className="text-[11px] text-muted">
-                {listening ? "Listening…" : speaking ? "Speaking…" : thinking ? "Thinking…" : "Online"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleVoice}
-              aria-label={voiceOn ? "Mute voice" : "Unmute voice"}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:border-[var(--ink)] hover:text-fg"
-            >
-              {voiceOn ? <SpeakerIcon /> : <MuteIcon />}
-            </button>
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Close"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:border-[var(--ink)] hover:text-fg"
-            >
-              <CloseIcon />
-            </button>
-          </div>
-        </div>
+    <aside
+      ref={panelRef}
+      className={mini ? "twin is-mini" : "twin"}
+      role="dialog"
+      aria-label={`Chat with ${FIRST_NAME}'s AI twin`}
+      inert={!open}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setOpen(false);
+      }}
+    >
+      {/* Folded down, the whole header opens the chat again. */}
+      <header className="twin-head" onClick={mini ? () => setMini(false) : undefined}>
+        <span className="twin-ava" aria-hidden>
+          {profile.initials}
+        </span>
+        <span className="twin-id">
+          <b>{FIRST_NAME}&apos;s AI twin</b>
+          <small>
+            {mini && lastAction ? lastAction.label : thinking ? "Writing a reply…" : "Answers from his verified record"}
+          </small>
+        </span>
+        <button
+          type="button"
+          className="twin-ic"
+          aria-label={mini ? "Show the chat" : "Fold the chat down"}
+          aria-expanded={!mini}
+          onClick={(e) => {
+            e.stopPropagation();
+            setMini((m) => !m);
+          }}
+        >
+          <MinimizeIcon flipped={mini} />
+        </button>
+        <button type="button" className="twin-ic" aria-label="Close the chat" onClick={() => setOpen(false)}>
+          <CloseIcon />
+        </button>
+      </header>
 
-        {/* Messages */}
-        <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-          {messages.map((m, i) => (
-            <div
-              key={i}
-              className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-            >
-              <div
-                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
-                  m.role === "user"
-                    ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
-                    : "border border-line bg-bg/40 text-fg/90"
-                }`}
-              >
-                {m.content}
-              </div>
-            </div>
-          ))}
-          {listening && interim && (
-            <div className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl bg-[var(--tape)] px-3.5 py-2.5 text-sm italic text-[var(--ink)]">
-                {interim}…
-              </div>
-            </div>
-          )}
-          {thinking && (
-            <div className="flex justify-start">
-              <div className="flex gap-1 rounded-2xl border border-line bg-bg/40 px-4 py-3">
-                {[0, 1, 2].map((d) => (
-                  <span
-                    key={d}
-                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted"
-                    style={{ animationDelay: `${d * 0.15}s` }}
-                  />
+      {peek && (
+        <p className="twin-peek" onClick={() => setMini(false)}>
+          {peek}
+        </p>
+      )}
+
+      <div ref={logRef} className="twin-log" role="log" aria-live="polite">
+        {messages.map((m, i) => (
+          <div key={i} className={m.role === "user" ? "twin-row is-you" : "twin-row"}>
+            <p className="twin-msg">{m.role === "user" ? m.content : withLinks(m.content)}</p>
+            {m.actions && m.actions.length > 0 && (
+              <div className="twin-acts">
+                {m.actions.map((action, j) => (
+                  <button
+                    key={j}
+                    type="button"
+                    className="twin-act"
+                    title="Do this again"
+                    onClick={() => act([action])}
+                  >
+                    {action.label}
+                  </button>
                 ))}
               </div>
-            </div>
-          )}
-
-          {messages.length <= 1 && (
-            <div className="flex flex-wrap gap-2 pt-2">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => send(s)}
-                  className="rounded-full border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-[var(--accent)] hover:text-fg"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Composer */}
-        <div className="border-t border-line p-3">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(input);
-            }}
-            className="flex items-center gap-2"
-          >
-            {sttSupported && (
-              <button
-                type="button"
-                onClick={toggleMic}
-                aria-label={listening ? "Stop listening" : "Start talking"}
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
-                  listening
-                    ? "border-2 border-[var(--ink)] bg-[var(--tape)] text-[var(--ink)]"
-                    : "border border-line text-muted hover:text-fg"
-                }`}
-              >
-                <MicIcon />
-              </button>
             )}
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={sttSupported ? "Type or tap the mic…" : "Type a message…"}
-              className="min-w-0 flex-1 rounded-full border border-line bg-bg/40 px-4 py-2.5 text-sm outline-none placeholder:text-muted focus:border-[var(--accent)]"
-            />
-            <button
-              type="submit"
-              disabled={!input.trim()}
-              aria-label="Send"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] transition-opacity disabled:opacity-40"
-            >
-              <SendIcon />
-            </button>
-          </form>
-          <p className="mt-2 text-center text-[10px] text-muted">
-            AI twin · may be imperfect · verify key details with Tanush
-          </p>
-        </div>
-      </div>
-    </>
-  );
-}
+          </div>
+        ))}
 
-function MicIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-      <path d="M19 10a7 7 0 0 1-14 0M12 17v4" />
-    </svg>
-  );
-}
-function CloseIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  );
-}
-function SendIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m22 2-7 20-4-9-9-4Z" />
-      <path d="M22 2 11 13" />
-    </svg>
-  );
-}
-function SpeakerIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 5 6 9H2v6h4l5 4V5Z" />
-      <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14" />
-    </svg>
-  );
-}
-function MuteIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 5 6 9H2v6h4l5 4V5Z" />
-      <path d="m23 9-6 6M17 9l6 6" />
-    </svg>
+        {thinking && (
+          <div className="twin-row">
+            <p className="twin-msg twin-dots" aria-label="Writing a reply">
+              <i />
+              <i />
+              <i />
+            </p>
+          </div>
+        )}
+
+        {!thinking && suggestions.length > 0 && (
+          <div className="twin-chips">
+            {suggestions.map((q) => (
+              <button key={q} type="button" onClick={() => send(q)}>
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <form
+        className="twin-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(input);
+        }}
+      >
+        <input
+          ref={inputRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask about my work…"
+          aria-label="Your question"
+          maxLength={500}
+          autoComplete="off"
+          enterKeyHint="send"
+        />
+        <button type="submit" aria-label="Send" disabled={!input.trim() || thinking}>
+          <SendIcon />
+        </button>
+      </form>
+      <p className="twin-note">{profile.twin.note}</p>
+    </aside>
   );
 }

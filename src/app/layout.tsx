@@ -23,7 +23,8 @@ const mono = Geist_Mono({
   display: "swap",
 });
 
-const url = "https://tanushsinghal.com";
+// The address the site is served from. The bare domain redirects here.
+const url = "https://www.tanushsinghal.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),

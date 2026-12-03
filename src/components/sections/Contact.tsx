@@ -1,122 +1,51 @@
-"use client";
-
-import { useEffect, useCallback, useState } from "react";
-import { getCalApi } from "@calcom/embed-react";
 import { profile } from "@/data/profile";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Reveal from "@/components/ui/Reveal";
-import { downloadResume } from "@/lib/agent-actions";
+import type { Booking } from "@/lib/booking";
+import InView from "@/components/site/InView";
+import ContactActions from "@/components/site/ContactActions";
 
-export default function Contact() {
-  const [copied, setCopied] = useState(false);
+// "/in/tanushsinghal" from "https://www.linkedin.com/in/tanushsinghal/".
+const pathOf = (url: string) => new URL(url).pathname.replace(/\/$/, "");
 
-  const copyPortfolioLink = useCallback(async () => {
-    const url = window.location.href;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.prompt("Copy this link:", url);
-    }
-  }, []);
-
-  const openBooking = useCallback(async () => {
-    try {
-      const cal = await getCalApi();
-      cal("modal", { calLink: profile.calLink });
-    } catch {
-      window.open(`https://cal.com/${profile.calLink}`, "_blank");
-    }
-  }, []);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const cal = await getCalApi();
-        cal("ui", { theme: "light", hideEventTypeDetails: false });
-      } catch {}
-    })();
-    const onBook = () => openBooking();
-    window.addEventListener("agent:book", onBook);
-    return () => window.removeEventListener("agent:book", onBook);
-  }, [openBooking]);
+// Contact: the closing call to action. `booking` says whether the main button
+// opens the calendar or an email draft (see `src/lib/booking.ts`).
+export default function Contact({ booking }: { booking: Booking }) {
+  const links = [
+    { label: "Email", value: profile.email, href: `mailto:${profile.email}`, external: false },
+    { label: "LinkedIn", value: pathOf(profile.socials.linkedin), href: profile.socials.linkedin, external: true },
+    { label: "GitHub", value: pathOf(profile.socials.github), href: profile.socials.github, external: true },
+  ];
 
   return (
-    <section id="contact" className="mx-auto max-w-6xl px-6 py-28">
-      <SectionHeading index="10" title="Let's build something" />
-
-      <Reveal>
-        <div className="overflow-hidden rounded-[2rem] border border-line bg-bg-elev/40 p-8 sm:p-14">
-          <p className="font-display text-3xl font-bold leading-tight sm:text-5xl">
-            Hiring, collaborating, or just curious?
-            <br />
-            <span className="text-gradient">Let&apos;s talk.</span>
+    <InView as="section" id="contact" className="sec">
+      <div className="wrap">
+        <div className="cta rv">
+          <span className="eb">10 / Contact</span>
+          <h2 className="sec-title">
+            Hiring, collaborating, or just curious? <span className="hl">Let&apos;s talk.</span>
+          </h2>
+          <p className="cta-text">
+            I&apos;m {profile.availabilitySentence}.{" "}
+            {booking.mode === "calendar"
+              ? "Book a slot and my calendar handles the rest, or ask my AI twin anything first."
+              : "Send me a few times that suit you and I'll set up the call, or ask my AI twin anything first."}
           </p>
-          <p className="mt-5 max-w-xl text-muted">
-            I&apos;m {profile.availabilitySentence}. Book a slot and my calendar handles the rest —
-            or ask my AI twin anything first.
-          </p>
 
-          <div className="mt-9 flex flex-wrap gap-3">
-            <button
-              onClick={openBooking}
-              className="btn-accent inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-transform hover:scale-105"
-            >
-              <CalIcon /> Book a call
-            </button>
-            <button
-              onClick={() => window.dispatchEvent(new CustomEvent("agent:open"))}
-              className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-[var(--accent)]"
-            >
-              Ask my AI twin
-            </button>
-            <button
-              onClick={() => downloadResume()}
-              className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-[var(--accent)]"
-            >
-              Download résumé
-            </button>
-            <button
-              onClick={copyPortfolioLink}
-              className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-[var(--accent)]"
-            >
-              {copied ? "Link copied" : "Share portfolio"}
-            </button>
-          </div>
+          <ContactActions booking={booking} />
 
-          <div className="mt-12 grid gap-4 border-t border-line pt-8 sm:grid-cols-3">
-            <ContactLink label="Email" value={profile.email} href={`mailto:${profile.email}`} />
-            <ContactLink label="LinkedIn" value="/tanushsinghal" href={profile.socials.linkedin} />
-            <ContactLink label="GitHub" value="/aircmastercode" href={profile.socials.github} />
+          <div className="cta-links">
+            {links.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              >
+                <span className="eb">{link.label}</span>
+                <b>{link.value}</b>
+              </a>
+            ))}
           </div>
         </div>
-      </Reveal>
-    </section>
-  );
-}
-
-function ContactLink({ label, value, href }: { label: string; value: string; href: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group rounded-2xl border border-line p-4 transition-colors hover:border-[var(--accent)]"
-    >
-      <p className="font-mono text-[11px] uppercase tracking-widest text-muted">{label}</p>
-      <p className="mt-1 text-sm font-medium transition-colors group-hover:text-[var(--accent)]">
-        {value}
-      </p>
-    </a>
-  );
-}
-
-function CalIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <path d="M3 10h18M8 2v4M16 2v4" />
-    </svg>
+      </div>
+    </InView>
   );
 }

@@ -1,5 +1,15 @@
 # The Talking Portfolio
 
+> **Status, December 2026.** This is the original plan, kept for its reasoning. The site has
+> since changed in four ways, and the README describes what is built now:
+>
+> - **No voice.** The AI twin is a text chat. The spoken replies were removed: without a
+>   paid voice service, each visitor heard their own device's built-in voice.
+> - **No 3D scene.** The page is a light, flat design with no Three.js, GSAP or Lenis.
+> - **Hosting is Vercel**, not Cloudflare. Every push to `main` is deployed.
+> - **Booking** opens the calendar only while the Cal.com page exists, and an email draft
+>   otherwise.
+
 > An immersive, AI-powered personal portfolio where visitors don't just *read* about me —
 > they **talk** to an AI version of me that speaks back, scrolls and navigates the site for
 > them, answers anything about my work, and books an interview on the spot.

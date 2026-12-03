@@ -84,7 +84,7 @@ export default function Nav() {
           <button
             type="button"
             className="btn btn-ink btn-sm"
-            aria-label="Talk to my AI twin"
+            aria-label="Ask my AI twin"
             onClick={() => {
               setMenuOpen(false);
               openAgent();
@@ -92,7 +92,7 @@ export default function Nav() {
           >
             {/* One wrapper, so the button's flex gap does not split the label. */}
             <span>
-              <span className="nav-long">Talk to my </span>AI twin
+              <span className="nav-long">Ask my </span>AI twin
             </span>
           </button>
           <button

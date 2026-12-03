@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { profile } from "@/data/profile";
-import { SECTION_LABELS, currentSection, openAgent } from "@/lib/site";
+import { SECTIONS, currentSection, openAgent } from "@/lib/site";
 
-const IDS = SECTION_LABELS.map((s) => s.id);
-const LABEL = new Map(SECTION_LABELS.map((s) => [s.id, s.label]));
+// The bar is hidden over the hero, so the hero is never the section it names.
+const BELOW_HERO = SECTIONS.filter((s) => s.id !== "hero");
+const IDS = BELOW_HERO.map((s) => s.id);
+const LABEL = new Map<string, string>(BELOW_HERO.map((s) => [s.id, s.label]));
 
 const RADIUS = 15;
 const LENGTH = 2 * Math.PI * RADIUS;

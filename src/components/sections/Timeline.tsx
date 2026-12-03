@@ -1,8 +1,8 @@
 import { profile } from "@/data/profile";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Reveal from "@/components/ui/Reveal";
+import InView from "@/components/site/InView";
+import SectionHead from "@/components/site/SectionHead";
 
-const CATEGORY_LABELS: Record<string, string> = {
+const KIND: Record<string, string> = {
   education: "Education",
   work: "Work",
   project: "Project",
@@ -10,46 +10,45 @@ const CATEGORY_LABELS: Record<string, string> = {
   writing: "Writing",
 };
 
+// Timeline: every milestone in date order, grouped under its year.
 export default function Timeline() {
   const events = [...profile.timeline].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  const years = [...new Set(events.map((e) => e.sortKey.slice(0, 4)))];
 
   return (
-    <section id="timeline" className="mx-auto max-w-6xl px-6 py-28">
-      <SectionHeading
-        index="04"
-        title="My timeline"
-        subtitle="The arc so far — from first year at BITS Pilani to a platform service in production, with the writing in public along the way."
-      />
+    <InView as="section" id="timeline" className="sec is-band">
+      <div className="wrap">
+        <SectionHead
+          index="04"
+          label="Timeline"
+          title="The arc,"
+          marked="so far."
+          sub="From first year at BITS Pilani to a platform service in production, with the writing in public along the way."
+        />
 
-      <div className="relative">
-        <div className="absolute left-[7px] top-2 bottom-2 w-px bg-line sm:left-[11px]" aria-hidden />
-
-        <div className="space-y-0">
-          {events.map((event, i) => (
-            <Reveal key={`${event.sortKey}-${event.title}`} delay={i * 60}>
-              <article className="relative grid grid-cols-[20px_1fr] gap-4 pb-10 sm:grid-cols-[28px_1fr] sm:gap-6 last:pb-0">
-                <div className="relative z-[1] flex justify-center pt-1.5">
-                  <span
-                    className={`timeline-dot timeline-dot--${event.category}`}
-                    aria-hidden
-                  />
-                </div>
-
-                <div className="glass-card p-5 sm:p-6">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-mono text-xs text-[var(--accent)]">{event.date}</span>
-                    <span className="timeline-pill">{CATEGORY_LABELS[event.category] ?? event.category}</span>
-                  </div>
-                  <h3 className="font-display mt-2 text-lg font-semibold sm:text-xl">
-                    {event.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{event.subtitle}</p>
-                </div>
-              </article>
-            </Reveal>
+        <div className="tl">
+          {years.map((year) => (
+            <section key={year} className="tl-year rv" aria-label={year}>
+              <h3>{year}</h3>
+              <ol>
+                {events
+                  .filter((e) => e.sortKey.startsWith(year))
+                  .map((e) => (
+                    <li key={e.title} className={`tl-row is-${e.category}`}>
+                      {/* Under a year heading the month is enough: "Aug", not "Aug 2023". */}
+                      <span className="tl-date">{e.date.replace(` ${year}`, "")}</span>
+                      <div>
+                        <b>{e.title}</b>
+                        <p>{e.subtitle}</p>
+                      </div>
+                      <span className="chip is-quiet">{KIND[e.category] ?? e.category}</span>
+                    </li>
+                  ))}
+              </ol>
+            </section>
           ))}
         </div>
       </div>
-    </section>
+    </InView>
   );
 }

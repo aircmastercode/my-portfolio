@@ -99,7 +99,7 @@ export default function ActivityGrid({ data }: Props) {
 
   return (
     <div ref={wrapRef} className="relative">
-      <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-muted">
+      <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-[var(--mute)]">
         <LegendSwatch mask={1} label="GitHub" />
         <LegendSwatch mask={2} label="LeetCode" />
         {hasCodeforces && <LegendSwatch mask={4} label="Codeforces" />}
@@ -116,7 +116,7 @@ export default function ActivityGrid({ data }: Props) {
             {ticks.map((t) => (
               <span
                 key={`${t.label}-${t.weekIndex}`}
-                className="absolute font-mono text-[10px] text-muted"
+                className="absolute font-mono text-[10px] text-[var(--mute)]"
                 style={{ left: `${32 + t.weekIndex * 14}px` }}
               >
                 {t.label}
@@ -125,7 +125,7 @@ export default function ActivityGrid({ data }: Props) {
           </div>
 
           <div className="flex gap-1">
-            <div className="flex w-7 shrink-0 flex-col justify-between py-[2px] text-[9px] text-muted">
+            <div className="flex w-7 shrink-0 flex-col justify-between py-[2px] text-[9px] text-[var(--mute)]">
               {WEEKDAY_LABELS.map((d, i) => (
                 <span key={d} className={i % 2 === 0 ? "opacity-0" : ""}>
                   {d}
@@ -173,12 +173,12 @@ export default function ActivityGrid({ data }: Props) {
               : "translate(-50%, -100%)",
           }}
         >
-          <p className="font-mono text-[11px] text-[var(--accent)]">
+          <p className="font-mono text-[11px] text-[var(--ink)]">
             {formatDayLabel(tooltip.day.date)}
           </p>
           <ul className="mt-1.5 space-y-1">
             {describeDay(tooltip.day).map((line) => (
-              <li key={line} className="text-xs text-fg/90">
+              <li key={line} className="text-xs text-[var(--ink)]">
                 {line}
               </li>
             ))}
@@ -201,8 +201,8 @@ function LegendSwatch({ mask, label }: { mask: number; label: string }) {
 function ActivityGridLoader() {
   return (
     <div className="animate-pulse space-y-3">
-      <div className="h-3 w-48 rounded bg-line" />
-      <div className="h-[112px] w-full max-w-3xl rounded-2xl bg-line/60" />
+      <div className="h-3 w-48 rounded bg-[var(--rule)]" />
+      <div className="h-[112px] w-full max-w-3xl rounded-2xl bg-[var(--rule)]" />
     </div>
   );
 }
@@ -223,7 +223,7 @@ export function ActivityGridClient() {
 
   if (error) {
     return (
-      <p className="text-sm text-muted">
+      <p className="text-sm text-[var(--mute)]">
         Activity data is temporarily unavailable. Check back soon.
       </p>
     );
