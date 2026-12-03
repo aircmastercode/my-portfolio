@@ -73,7 +73,7 @@ export function describeAction(
       if (!section) return null;
       return {
         label: `Showing: ${section.label}`,
-        note: `The page has scrolled to the "${section.label}" section. The visitor can see it now.`,
+        note: `The page has scrolled to the "${section.label}" section. On screen now: ${section.shows}.`,
       };
     }
     case "highlight_project": {
@@ -81,7 +81,7 @@ export function describeAction(
       if (!project) return null;
       return {
         label: `Opened: ${project.title}`,
-        note: `"${project.title}" is now open on the visitor's screen, with its summary, details, decision principle and links. Tell the story in your own words instead of reading the list out.`,
+        note: `"${project.title}" is now open on the visitor's screen, with its summary, details, decision principle and links. Since they can read it there, tell the story briefly in your own words: the problem, the hard part, and where it stands.`,
       };
     }
     case "book_meeting":
@@ -98,7 +98,7 @@ export function describeAction(
     case "download_resume":
       return {
         label: "Resume downloaded",
-        note: "The resume PDF has started downloading in the visitor's browser.",
+        note: "My resume PDF has started downloading in the visitor's browser.",
       };
     default:
       return null;
