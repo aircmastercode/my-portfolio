@@ -98,7 +98,7 @@ export function describeAction(
     case "download_resume":
       return {
         label: "Resume downloaded",
-        note: "My resume PDF has started downloading in the visitor's browser.",
+        note: `The download has started in the visitor's browser. Tell them "My resume is downloading."`,
       };
     default:
       return null;
