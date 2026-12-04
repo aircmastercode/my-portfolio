@@ -24,35 +24,12 @@
   gap: 24px;
 }
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
   font-family: var(--f-display);
   font-weight: 800;
   font-size: 20px;
   letter-spacing: -0.02em;
   line-height: 1;
   white-space: nowrap;
-}
-/* The mark is a short stretch of ruler. */
-.brand-mark {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 18px;
-}
-.brand-mark i {
-  width: 2px;
-  height: 45%;
-  border-radius: 1px;
-  background: currentColor;
-}
-.brand-mark i:first-child,
-.brand-mark i:last-child {
-  height: 100%;
-}
-.brand-mark i:nth-child(3) {
-  height: 70%;
 }
 .chap {
   display: flex;
@@ -166,18 +143,13 @@
     margin-left: var(--pad);
   }
 }
-/* On a phone the button says just "AI twin", and the smallest screens drop the
-   ruler mark, so the bar never runs wider than the screen. */
+/* On a phone the button says just "AI twin", so the bar never runs wider than
+   the screen. */
 @media (max-width: 480px) {
   .nav-in {
     gap: 12px;
   }
   .nav-long {
-    display: none;
-  }
-}
-@media (max-width: 350px) {
-  .site-nav .brand-mark {
     display: none;
   }
 }

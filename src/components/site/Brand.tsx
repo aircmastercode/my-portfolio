@@ -1,17 +1,6 @@
 import { profile } from "@/data/profile";
 
-// The name with its mark: five ticks, like a short stretch of ruler.
+// The name as it is set in the nav and the footer.
 export default function Brand() {
-  return (
-    <span className="brand">
-      <span className="brand-mark" aria-hidden>
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
-      {profile.name}
-    </span>
-  );
+  return <span className="brand">{profile.name}</span>;
 }
