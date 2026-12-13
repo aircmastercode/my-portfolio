@@ -108,6 +108,3 @@ npm run build       # production build
 ## Deploy
 
 The site is on Vercel, which builds and publishes every push to `main`.
-
-`docs/PROJECT_PLAN.md` is the original plan. It is kept for its reasoning and is out of
-date in places; the note at its top says where.
