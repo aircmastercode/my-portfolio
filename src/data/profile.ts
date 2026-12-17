@@ -211,10 +211,10 @@ export const profile = {
   tagline: "Build products, then prove they worked — with real numbers.",
   triple: ["Builder", "Measurer", "Finisher"],
   location: "Ghaziabad, India",
-  availability: "Open to SDE / AI roles · internships now, full-time from 2027 · willing to relocate",
+  availability: "Open to full-time SDE / AI roles from 2027 · willing to relocate",
   // The same thing as a sentence fragment, for "I'm …" in the contact section.
   availabilitySentence:
-    "open to SDE and AI engineering internships now and full-time roles from 2027, and willing to relocate",
+    "open to full-time SDE and AI engineering roles from 2027, and willing to relocate",
   email: "its.tanush.hq@gmail.com",
   phone: "+91-9650350920",
   resumeUrl: "/resume.pdf",
@@ -241,7 +241,7 @@ export const profile = {
     role: "AI Engineering Intern",
     company: "Showpad",
     detail:
-      "building the Slack integration for its AI sales agent — on-site in Pune, with a pre-placement offer for a full-time role.",
+      "building the Slack integration for its AI sales agent — six months on-site in Pune, remote since December 2026 with the internship extended to May 2027, and a pre-placement offer for a full-time role.",
   },
 
   // ── Top of the page ───────────────────────────────────────────────────
@@ -331,7 +331,7 @@ export const profile = {
     "1st of 50+ teams",
     "2 engineering articles",
     "7 capabilities across 7 repositories",
-    "Open to internships now, full-time from 2027",
+    "Open to full-time roles from 2027",
   ],
 
   // The four-column strip under the tape. Keep each value under about 30
@@ -339,7 +339,7 @@ export const profile = {
   facts: [
     { label: "Now", value: "AI Engineering Intern, Showpad" },
     { label: "Studying", value: "Computer Science, BITS Pilani" },
-    { label: "Open to", value: "Internships, full-time from 2027" },
+    { label: "Open to", value: "Full-time roles from 2027" },
     { label: "Based in", value: "Ghaziabad, India · will relocate" },
   ],
 
@@ -352,7 +352,7 @@ export const profile = {
     current: {
       tag: "Currently",
       title: { plain: "AI Engineering Intern at", marked: "Showpad." },
-      text: "Building the Slack integration for its AI sales agent, on-site in Pune. A pre-placement offer for a full-time role came out of it.",
+      text: "Building the Slack integration for its AI sales agent. Six months on-site in Pune, now remote, with the internship extended to May 2027. A pre-placement offer for a full-time role came out of it.",
     },
     education: {
       tag: "Education",
@@ -386,7 +386,7 @@ export const profile = {
   footer: {
     blurb:
       "Backend-leaning software engineer and final-year Computer Science student at BITS Pilani. I build things end to end, then measure whether they worked.",
-    chip: "Open to internships now, full-time from 2027",
+    chip: "Open to full-time roles from 2027",
     elsewhere: "The code, the writing and the full work history.",
     contact: "Hiring, collaborating or just curious? Say hello.",
   },
@@ -400,7 +400,7 @@ export const profile = {
     paragraphs: [
       "A builder who finishes. In every project, the interesting part is the decisions — what to build, what to cut, and how to measure whether it moved the needle. Engineering is the unfair advantage; instrumentation is what stands out.",
       "Across three internships and a hackathon win: a Slack integration for an AI sales agent that runs as a platform service in two AWS regions, a 24/7 inventory-monitoring service, a 42-endpoint parcel system for railway stations, a serverless voice assistant, and a published benchmark study. Impact isn't claimed — it's counted, qualified, and written about in public.",
-      "Currently an AI Engineering Intern at Showpad in Pune, carrying the Slack integration for the company's AI Field Seller Agent from a product brief to a platform service in production — with a pre-placement offer for a full-time role. Final-year Computer Science student at BITS Pilani.",
+      "Currently an AI Engineering Intern at Showpad, carrying the Slack integration for the company's AI Field Seller Agent from a product brief to a platform service in production — six months on-site in Pune, then an extension to May 2027 worked remotely, and a pre-placement offer for a full-time role. Final-year Computer Science student at BITS Pilani.",
     ],
     knownFor: [
       "Rebuilt a service of about 17,000 lines as a platform in about a week, after one architecture review.",
@@ -430,7 +430,7 @@ export const profile = {
   experience: [
     {
       company: "Showpad",
-      location: "Pune, India",
+      location: "Pune, India · remote since Dec 2026",
       role: "AI Engineering Intern",
       period: "Jul 2026 — Present",
       stack: [
@@ -704,9 +704,9 @@ export const profile = {
     {
       date: "Present",
       sortKey: "2026-12",
-      title: "Wrapping up at Showpad",
+      title: "Showpad internship extended",
       subtitle:
-        "With a pre-placement offer for a full-time software development role in hand; open to internships now and full-time roles from 2027",
+        "Extended to May 2027 and now remote, with a pre-placement offer for a full-time software development role in hand; open to full-time roles from 2027",
       category: "milestone",
     },
   ],
